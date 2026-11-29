@@ -1,6 +1,10 @@
 import { dequal } from 'dequal'
 
-import type { AppIcon, IconState } from '../../lib/core.types'
+import type { AppIcon, IconState } from '@/lib/core.types'
+
+import { isFolder } from '@/lib/core.types'
+import { chunk, keyOf, nameOf } from '@/lib/icon-state'
+
 import type {
     Action,
     AppSlot,
@@ -13,8 +17,6 @@ import type {
     Zone,
 } from './editor.types'
 
-import { isFolder } from '../../lib/core.types'
-import { chunk, keyOf, nameOf } from '../../lib/icon-state'
 import { isFolderSlot } from './editor.types'
 
 let counter = 0

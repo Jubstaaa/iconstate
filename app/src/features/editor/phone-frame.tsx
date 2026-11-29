@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 
+import wallpaper from '@/assets/wallpaper.svg'
+
 import type { PhoneFrameProps } from './phone-frame.types'
 
-import wallpaper from '../../assets/wallpaper.svg'
 import StatusBar from './status-bar'
 
 const SIDE = 'pointer-events-none absolute w-[3px] rounded-full bg-white/20'

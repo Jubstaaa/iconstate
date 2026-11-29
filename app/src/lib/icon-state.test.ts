@@ -1,6 +1,6 @@
+import { app, load } from '@test/fixtures'
 import { describe, expect, it } from 'vitest'
 
-import { app, load } from '../../test/fixtures'
 import { appsOf, chunk, foldersOf, keyOf, nameOf } from './icon-state'
 
 describe('reading an icon state', () => {

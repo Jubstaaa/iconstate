@@ -2,9 +2,10 @@ import { useDroppable } from '@dnd-kit/core'
 import { motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 
+import { chunk } from '@/lib/icon-state'
+
 import type { FolderSheetProps } from './folder-sheet.types'
 
-import { chunk } from '../../lib/icon-state'
 import { panelTarget } from './drop-target'
 import FolderPage from './folder-page'
 import PageDots from './page-dots'

@@ -1,4 +1,5 @@
-import type { IconManifest } from '../../lib/core.types'
+import type { IconManifest } from '@/lib/core.types'
+
 import type { Action, EditorState, Limits, Position } from './editor.types'
 
 export interface EditorCommands {

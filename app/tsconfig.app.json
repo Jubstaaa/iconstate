@@ -9,6 +9,10 @@
         "noUncheckedSideEffectImports": true,
         "noUnusedLocals": true,
         "noUnusedParameters": true,
+        "paths": {
+            "@/*": ["./src/*"],
+            "@test/*": ["./test/*"]
+        },
         "types": ["node", "vite/client"],
         "useDefineForClassFields": true
     },

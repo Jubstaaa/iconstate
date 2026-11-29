@@ -1,6 +1,6 @@
+import { app, LIMITS, load, loadFixture } from '@test/fixtures'
 import { describe, expect, it } from 'vitest'
 
-import { app, LIMITS, load, loadFixture } from '../../test/fixtures'
 import { appsOf, foldersOf, keyOf } from './icon-state'
 import { buildPlan, planWithAssignments, UNSORTED_FOLDER } from './plan'
 import { RULES } from './rules'

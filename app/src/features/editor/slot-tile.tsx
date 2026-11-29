@@ -1,9 +1,10 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { motion } from 'motion/react'
 
+import { nameOf } from '@/lib/icon-state'
+
 import type { Limits, Slot } from './editor.types'
 
-import { nameOf } from '../../lib/icon-state'
 import AppGlyph from './app-glyph'
 import { isFolderSlot } from './editor.types'
 import { useScreen } from './screen.context'
