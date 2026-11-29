@@ -1,6 +1,6 @@
+import { load } from '@test/fixtures'
 import { describe, expect, it } from 'vitest'
 
-import { load } from '../../../test/fixtures'
 import { toLayout } from './editor.reducer'
 import { findSlot, zoneFor, zoneOfTarget } from './use-editor-drag'
 

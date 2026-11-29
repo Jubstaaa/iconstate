@@ -1,10 +1,12 @@
+import { app, LIMITS, load } from '@test/fixtures'
 import { describe, expect, it } from 'vitest'
 
-import type { FolderIcon, IconState } from '../../lib/core.types'
+import type { FolderIcon, IconState } from '@/lib/core.types'
+
+import { appsOf, keyOf } from '@/lib/icon-state'
+
 import type { Action, EditorState, Slot } from './editor.types'
 
-import { app, LIMITS, load } from '../../../test/fixtures'
-import { appsOf, keyOf } from '../../lib/icon-state'
 import {
     hasEdits,
     initialEditorState,

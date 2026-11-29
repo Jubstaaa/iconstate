@@ -1,9 +1,11 @@
-import type { Limits } from '../../lib/core.types'
+import type { Limits } from '@/lib/core.types'
+
+import { nameOf } from '@/lib/icon-state'
+
 import type { MenuItem } from './context-menu.types'
 import type { Action, Layout, Slot } from './editor.types'
 import type { EditorCommands } from './home-editor.types'
 
-import { nameOf } from '../../lib/icon-state'
 import { isFolderSlot } from './editor.types'
 
 const SEPARATOR: MenuItem = { disabled: true, label: '—', onPick: () => {} }

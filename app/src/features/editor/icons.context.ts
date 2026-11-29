@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 
-import type { IconManifest } from '../../lib/core.types'
+import type { IconManifest } from '@/lib/core.types'
 
 const IconsContext = createContext<IconManifest>({})
 

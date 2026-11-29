@@ -1,9 +1,9 @@
+import { loadFixture } from '@test/fixtures'
 import { describe, expect, it } from 'vitest'
 
 import type { Limits } from './core.types'
 import type { Metrics } from './limits'
 
-import { loadFixture } from '../../test/fixtures'
 import { DEFAULT_LIMITS, deviceAspect, limitsFrom } from './limits'
 
 interface Vector {

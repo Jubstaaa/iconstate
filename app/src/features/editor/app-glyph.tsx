@@ -2,9 +2,10 @@ import type { CSSProperties } from 'react'
 
 import { useState } from 'react'
 
-import type { AppIcon } from '../../lib/core.types'
+import type { AppIcon } from '@/lib/core.types'
 
-import { nameOf } from '../../lib/icon-state'
+import { nameOf } from '@/lib/icon-state'
+
 import { useIcon } from './icons.context'
 
 interface AppGlyphProps {

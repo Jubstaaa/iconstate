@@ -1,9 +1,9 @@
+import { LIMITS, load } from '@test/fixtures'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { Action } from './editor.types'
 import type { EditorCommands } from './home-editor.types'
 
-import { LIMITS, load } from '../../../test/fixtures'
 import { toLayout } from './editor.reducer'
 import { buildMenuItems } from './menu-items'
 

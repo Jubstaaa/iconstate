@@ -13,7 +13,7 @@
     "scripts": {
         "audit": "bun audit --audit-level=high",
         "build": "tsc -b && vite build",
-        "depcruise": "depcruise src --config .dependency-cruiser.ts",
+        "depcruise": "depcruise src --config .dependency-cruiser.ts --ts-config tsconfig.app.json",
         "dev": "vite",
         "format": "prettier --write .",
         "format:check": "prettier --check .",

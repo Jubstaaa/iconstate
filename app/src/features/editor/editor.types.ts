@@ -1,6 +1,6 @@
-import type { AppIcon, IconState } from '../../lib/core.types'
+import type { AppIcon, IconState } from '@/lib/core.types'
 
-export type { Limits } from '../../lib/core.types'
+export type { Limits } from '@/lib/core.types'
 
 export type Action =
     | { id: string; name: string; type: 'rename' }

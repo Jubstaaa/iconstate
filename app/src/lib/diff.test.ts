@@ -1,8 +1,8 @@
+import { app, LIMITS, load } from '@test/fixtures'
 import { describe, expect, it } from 'vitest'
 
 import type { FolderIcon, IconState } from './core.types'
 
-import { app, LIMITS, load } from '../../test/fixtures'
 import { diffStates } from './diff'
 import { appsOf } from './icon-state'
 import { buildPlan } from './plan'
