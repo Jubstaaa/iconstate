@@ -5,3 +5,7 @@ app/src-tauri/target/
 app/src-tauri/gen/schemas/
 reference/fixtures/installed-apps.json
 reference/wall_home.png
+.env
+.env.*
+.mcp.json
+.claude/
