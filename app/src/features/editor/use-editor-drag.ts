@@ -16,7 +16,13 @@ import { useCallback, useState } from 'react'
 import type { Action, FolderSlot, Layout, Slot, Target } from './editor.types'
 import type { Hint } from './home-editor.types'
 
-import { bareId, isWideTarget, parseDropTarget, sideOf } from './drop-target'
+import {
+    bareId,
+    type DropTarget,
+    isWideTarget,
+    parseDropTarget,
+    sideOf,
+} from './drop-target'
 import { isFolderSlot } from './editor.types'
 
 export const zoneFor = (layout: Layout, id: string): Target['zone'] => {
@@ -32,6 +38,26 @@ export const zoneFor = (layout: Layout, id: string): Target['zone'] => {
     return holder
         ? { id: holder.id, kind: 'folder' }
         : { kind: 'page', page: 0 }
+}
+
+export const findSlot = (layout: Layout, id: string): null | Slot => {
+    const loose = [...layout.dock, ...layout.pages.flat()].find(
+        slot => slot.id === id
+    )
+    const inFolder = layout.pages
+        .flat()
+        .filter(isFolderSlot)
+        .flatMap(folder => folder.apps)
+        .find(app => app.id === id)
+    return loose ?? inFolder ?? null
+}
+
+export const zoneOfTarget = (
+    target: Exclude<DropTarget, { kind: 'onto' }>
+): Target['zone'] => {
+    if (target.kind === 'cell') return { kind: 'page', page: target.page }
+    if (target.kind === 'dock') return { kind: 'dock' }
+    return { id: target.id, kind: 'folder' }
 }
 
 interface DragOptions {
@@ -84,16 +110,7 @@ export function useEditorDrag({
 
     const onDragStart = useCallback(
         ({ active }: DragStartEvent) => {
-            const id = bareId(String(active.id))
-            const loose = [...layout.dock, ...layout.pages.flat()].find(
-                slot => slot.id === id
-            )
-            const inFolder = layout.pages
-                .flat()
-                .filter(isFolderSlot)
-                .flatMap(folder => folder.apps)
-                .find(app => app.id === id)
-            setDragging(loose ?? inFolder ?? null)
+            setDragging(findSlot(layout, bareId(String(active.id))))
         },
         [layout]
     )
@@ -137,13 +154,11 @@ export function useEditorDrag({
                         type: 'move',
                     })
             } else {
-                const zone: Target['zone'] =
-                    target.kind === 'cell'
-                        ? { kind: 'page', page: target.page }
-                        : target.kind === 'dock'
-                          ? { kind: 'dock' }
-                          : { id: target.id, kind: 'folder' }
-                dispatch({ ids, target: { zone }, type: 'move' })
+                dispatch({
+                    ids,
+                    target: { zone: zoneOfTarget(target) },
+                    type: 'move',
+                })
             }
             onSelectionChange(new Set())
         },

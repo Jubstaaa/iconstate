@@ -304,6 +304,49 @@ export const initialEditorState: EditorState = {
     past: [],
 }
 
+const redo = (state: EditorState): EditorState => {
+    const [next, ...rest] = state.future
+    if (!next) return state
+    return {
+        future: rest,
+        layout: next,
+        past: [...state.past, state.layout],
+    }
+}
+
+const undo = (state: EditorState): EditorState => {
+    const previous = state.past[state.past.length - 1]
+    if (!previous) return state
+    return {
+        future: [state.layout, ...state.future],
+        layout: previous,
+        past: state.past.slice(0, -1),
+    }
+}
+
+const removePage = (state: EditorState, page: number): EditorState => {
+    if (state.layout.pages.length < 2 || state.layout.pages[page]?.length)
+        return state
+    return remember(state, {
+        ...state.layout,
+        pages: state.layout.pages.filter((_, at) => at !== page),
+    })
+}
+
+const renameFolder = (
+    state: EditorState,
+    id: string,
+    name: string
+): EditorState =>
+    remember(state, {
+        ...state.layout,
+        pages: state.layout.pages.map(page =>
+            page.map(slot =>
+                isFolderSlot(slot) && slot.id === id ? { ...slot, name } : slot
+            )
+        ),
+    })
+
 export const makeEditorReducer =
     (limits: Limits) =>
     (state: EditorState, action: Action): EditorState => {
@@ -328,48 +371,14 @@ export const makeEditorReducer =
                 return { future: [], layout: toLayout(action.state), past: [] }
             case 'move':
                 return commit(move(state.layout, action.ids, action.target))
-            case 'redo': {
-                const [next, ...rest] = state.future
-                if (!next) return state
-                return {
-                    future: rest,
-                    layout: next,
-                    past: [...state.past, state.layout],
-                }
-            }
-            case 'remove-page': {
-                if (
-                    state.layout.pages.length < 2 ||
-                    state.layout.pages[action.page]?.length
-                )
-                    return state
-                return remember(state, {
-                    ...state.layout,
-                    pages: state.layout.pages.filter(
-                        (_, at) => at !== action.page
-                    ),
-                })
-            }
+            case 'redo':
+                return redo(state)
+            case 'remove-page':
+                return removePage(state, action.page)
             case 'rename':
-                return remember(state, {
-                    ...state.layout,
-                    pages: state.layout.pages.map(page =>
-                        page.map(slot =>
-                            isFolderSlot(slot) && slot.id === action.id
-                                ? { ...slot, name: action.name }
-                                : slot
-                        )
-                    ),
-                })
-            case 'undo': {
-                const previous = state.past[state.past.length - 1]
-                if (!previous) return state
-                return {
-                    future: [state.layout, ...state.future],
-                    layout: previous,
-                    past: state.past.slice(0, -1),
-                }
-            }
+                return renameFolder(state, action.id, action.name)
+            case 'undo':
+                return undo(state)
         }
     }
 
