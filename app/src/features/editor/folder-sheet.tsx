@@ -1,15 +1,22 @@
 import { useDroppable } from '@dnd-kit/core'
 import { motion } from 'motion/react'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import type { FolderSheetProps } from './folder-sheet.types'
 
 import { chunk } from '../../lib/icon-state'
 import { panelTarget } from './drop-target'
-import EmptyCell from './empty-cell'
+import FolderPage from './folder-page'
 import PageDots from './page-dots'
 import { useScreen } from './screen.context'
-import SlotTile from './slot-tile'
+import { useFolderPager } from './use-folder-pager'
+
+interface FolderNameInputProps {
+    name: string
+    onChange: (name: string) => void
+    onClose: () => void
+    onCommit: () => void
+}
 
 export default function FolderSheet({
     folder,
@@ -24,8 +31,7 @@ export default function FolderSheet({
 }: FolderSheetProps) {
     const [name, setName] = useState(folder.name)
     const [shown, setShown] = useState({ id: folder.id, name: folder.name })
-    const [page, setPage] = useState(0)
-    const strip = useRef<HTMLDivElement>(null)
+    const { go, page, setPage, stripRef } = useFolderPager()
     const screen = useScreen()
 
     const { setNodeRef: setPanelRef } = useDroppable({
@@ -42,17 +48,6 @@ export default function FolderSheet({
         [folder.apps, limits.folderPage]
     )
 
-    const go = useCallback((next: number) => {
-        const node = strip.current
-        if (!node?.clientWidth) return
-        node.style.scrollSnapType = 'none'
-        node.scrollTo({ behavior: 'smooth', left: next * node.clientWidth })
-        window.setTimeout(() => {
-            node.style.scrollSnapType = ''
-        }, 500)
-        setPage(next)
-    }, [])
-
     return (
         <motion.div
             animate={{ opacity: 1 }}
@@ -66,20 +61,14 @@ export default function FolderSheet({
                 onContextMenu(event)
             }}
             transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}>
-            <input
-                className="w-3/4 shrink-0 rounded-lg bg-transparent text-center text-[17px] font-semibold text-white outline-none focus:bg-white/10"
-                onBlur={() => {
+            <FolderNameInput
+                name={name}
+                onChange={setName}
+                onClose={onClose}
+                onCommit={() => {
                     if (name.trim() && name !== folder.name)
                         onRename(name.trim())
                 }}
-                onChange={event => {
-                    setName(event.target.value)
-                }}
-                onKeyDown={event => {
-                    if (event.key === 'Enter') event.currentTarget.blur()
-                    if (event.key === 'Escape') onClose()
-                }}
-                value={name}
             />
 
             <motion.div
@@ -101,51 +90,21 @@ export default function FolderSheet({
                         setPage(Math.round(node.scrollLeft / node.clientWidth))
                     }}
                     ref={node => {
-                        strip.current = node
+                        stripRef.current = node
                         setPanelRef(node)
                     }}>
                     {pages.map((apps, index) => (
-                        <div
-                            className="grid w-full shrink-0 snap-start place-items-center p-[6%]"
+                        <FolderPage
+                            apps={apps}
+                            folderId={folder.id}
+                            hint={hint}
+                            index={index}
                             key={index}
-                            style={{
-                                gridTemplateColumns: `repeat(${limits.folderColumns}, minmax(0, 1fr))`,
-                                gridTemplateRows: `repeat(${limits.folderRows}, minmax(0, 1fr))`,
-                            }}>
-                            {apps.map(child => (
-                                <SlotTile
-                                    dimmed={
-                                        selection.size > 0 &&
-                                        !selection.has(child.id)
-                                    }
-                                    hint={
-                                        hint?.id === child.id
-                                            ? hint.side
-                                            : undefined
-                                    }
-                                    key={child.id}
-                                    limits={limits}
-                                    onContextMenu={onContextMenu}
-                                    onSelect={onSelect}
-                                    selected={selection.has(child.id)}
-                                    slot={child}
-                                />
-                            ))}
-                            {Array.from(
-                                {
-                                    length: Math.max(
-                                        0,
-                                        limits.folderPage - apps.length
-                                    ),
-                                },
-                                (_, offset) => (
-                                    <EmptyCell
-                                        id={`infolder:${folder.id}:${index * limits.folderPage + apps.length + offset}`}
-                                        key={`folder-blank-${offset}`}
-                                    />
-                                )
-                            )}
-                        </div>
+                            limits={limits}
+                            onContextMenu={onContextMenu}
+                            onSelect={onSelect}
+                            selection={selection}
+                        />
                     ))}
                 </div>
             </motion.div>
@@ -160,5 +119,27 @@ export default function FolderSheet({
                 Empty onto the page
             </button>
         </motion.div>
+    )
+}
+
+function FolderNameInput({
+    name,
+    onChange,
+    onClose,
+    onCommit,
+}: FolderNameInputProps) {
+    return (
+        <input
+            className="w-3/4 shrink-0 rounded-lg bg-transparent text-center text-[17px] font-semibold text-white outline-none focus:bg-white/10"
+            onBlur={onCommit}
+            onChange={event => {
+                onChange(event.target.value)
+            }}
+            onKeyDown={event => {
+                if (event.key === 'Enter') event.currentTarget.blur()
+                if (event.key === 'Escape') onClose()
+            }}
+            value={name}
+        />
     )
 }

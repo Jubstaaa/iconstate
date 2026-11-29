@@ -23,5 +23,6 @@ describe('narrating what the core reports', () => {
 
     it('says nothing for an event it does not know', () => {
         expect(describeProgress({ event: 'something-new' })).toBe('')
+        expect(describeProgress({ event: 'constructor' })).toBe('')
     })
 })
