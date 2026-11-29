@@ -2,26 +2,25 @@ import { useDroppable } from '@dnd-kit/core'
 import { motion } from 'motion/react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 
-import { chunk } from '../../lib/icon-state'
+import type { FolderSheetProps } from './folder-sheet.types'
 
-import EmptyCell from './empty-cell'
+import { chunk } from '../../lib/icon-state'
 import { panelTarget } from './drop-target'
+import EmptyCell from './empty-cell'
 import PageDots from './page-dots'
 import { useScreen } from './screen.context'
 import SlotTile from './slot-tile'
 
-import type { FolderSheetProps } from './folder-sheet.types'
-
 export default function FolderSheet({
     folder,
-    limits,
-    selection,
     hint,
-    onSelect,
-    onRename,
-    onDissolve,
+    limits,
     onClose,
     onContextMenu,
+    onDissolve,
+    onRename,
+    onSelect,
+    selection,
 }: FolderSheetProps) {
     const [name, setName] = useState(folder.name)
     const [shown, setShown] = useState({ id: folder.id, name: folder.name })
@@ -29,26 +28,25 @@ export default function FolderSheet({
     const strip = useRef<HTMLDivElement>(null)
     const screen = useScreen()
 
-    // The whole panel takes drops, so missing a tile inside the folder lands at
-    // the end of it rather than falling through to the page behind.
-    const { setNodeRef: setPanelRef } = useDroppable({ id: panelTarget(folder) })
+    const { setNodeRef: setPanelRef } = useDroppable({
+        id: panelTarget(folder),
+    })
 
-    // Another folder, or a rename from outside the sheet, replaces whatever is
-    // half-typed here.
     if (folder.id !== shown.id || folder.name !== shown.name) {
         setShown({ id: folder.id, name: folder.name })
         setName(folder.name)
     }
 
-    // One 3x3 grid per page, side by side behind a native scroller — the same
-    // shape as the home screen.
-    const pages = useMemo(() => chunk(folder.apps, limits.folderPage), [folder.apps, limits.folderPage])
+    const pages = useMemo(
+        () => chunk(folder.apps, limits.folderPage),
+        [folder.apps, limits.folderPage]
+    )
 
     const go = useCallback((next: number) => {
         const node = strip.current
-        if (!node || !node.clientWidth) return
+        if (!node?.clientWidth) return
         node.style.scrollSnapType = 'none'
-        node.scrollTo({ left: next * node.clientWidth, behavior: 'smooth' })
+        node.scrollTo({ behavior: 'smooth', left: next * node.clientWidth })
         window.setTimeout(() => {
             node.style.scrollSnapType = ''
         }, 500)
@@ -57,73 +55,93 @@ export default function FolderSheet({
 
     return (
         <motion.div
-            initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
+            className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/40 backdrop-blur-2xl"
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-            className='absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/40 backdrop-blur-2xl'
+            initial={{ opacity: 0 }}
             onClick={event => {
                 if (event.target === event.currentTarget) onClose()
             }}
-            onContextMenu={event => onContextMenu(event)}
-        >
+            onContextMenu={event => {
+                onContextMenu(event)
+            }}
+            transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}>
             <input
-                value={name}
-                onChange={event => setName(event.target.value)}
-                onBlur={() => name.trim() && name !== folder.name && onRename(name.trim())}
+                className="w-3/4 shrink-0 rounded-lg bg-transparent text-center text-[17px] font-semibold text-white outline-none focus:bg-white/10"
+                onBlur={() => {
+                    if (name.trim() && name !== folder.name)
+                        onRename(name.trim())
+                }}
+                onChange={event => {
+                    setName(event.target.value)
+                }}
                 onKeyDown={event => {
                     if (event.key === 'Enter') event.currentTarget.blur()
                     if (event.key === 'Escape') onClose()
                 }}
-                className='w-3/4 shrink-0 rounded-lg bg-transparent text-center text-[17px] font-semibold text-white outline-none focus:bg-white/10'
+                value={name}
             />
 
             <motion.div
-                initial={{ scale: 0.72, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.72, opacity: 0 }}
-                transition={{ type: 'spring', stiffness: 460, damping: 36, mass: 0.7 }}
-                className='w-full shrink-0'
+                animate={{ opacity: 1, scale: 1 }}
+                className="w-full shrink-0"
+                exit={{ opacity: 0, scale: 0.72 }}
+                initial={{ opacity: 0, scale: 0.72 }}
                 style={{ paddingInline: screen.edge }}
-            >
+                transition={{
+                    damping: 36,
+                    mass: 0.7,
+                    stiffness: 460,
+                    type: 'spring',
+                }}>
                 <div
-                    ref={node => {
-                        strip.current = node
-                        setPanelRef(node)
-                    }}
+                    className="flex aspect-square snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overscroll-x-contain rounded-[13%] bg-white/[0.13] ring-1 ring-white/15 backdrop-blur-2xl [&::-webkit-scrollbar]:hidden"
                     onScroll={event => {
                         const node = event.currentTarget
                         setPage(Math.round(node.scrollLeft / node.clientWidth))
                     }}
-                    className='flex aspect-square snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-[13%] bg-white/[0.13] ring-1 ring-white/15 backdrop-blur-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
-                >
+                    ref={node => {
+                        strip.current = node
+                        setPanelRef(node)
+                    }}>
                     {pages.map((apps, index) => (
                         <div
+                            className="grid w-full shrink-0 snap-start place-items-center p-[6%]"
                             key={index}
-                            className='grid w-full shrink-0 snap-start place-items-center p-[6%]'
                             style={{
                                 gridTemplateColumns: `repeat(${limits.folderColumns}, minmax(0, 1fr))`,
                                 gridTemplateRows: `repeat(${limits.folderRows}, minmax(0, 1fr))`,
-                            }}
-                        >
+                            }}>
                             {apps.map(child => (
                                 <SlotTile
+                                    dimmed={
+                                        selection.size > 0 &&
+                                        !selection.has(child.id)
+                                    }
+                                    hint={
+                                        hint?.id === child.id
+                                            ? hint.side
+                                            : undefined
+                                    }
                                     key={child.id}
-                                    slot={child}
                                     limits={limits}
-                                    selected={selection.has(child.id)}
-                                    dimmed={selection.size > 0 && !selection.has(child.id)}
-                                    hint={hint?.id === child.id ? hint.side : undefined}
-                                    onSelect={onSelect}
                                     onContextMenu={onContextMenu}
+                                    onSelect={onSelect}
+                                    selected={selection.has(child.id)}
+                                    slot={child}
                                 />
                             ))}
                             {Array.from(
-                                { length: Math.max(0, limits.folderPage - apps.length) },
+                                {
+                                    length: Math.max(
+                                        0,
+                                        limits.folderPage - apps.length
+                                    ),
+                                },
                                 (_, offset) => (
                                     <EmptyCell
-                                        key={`folder-blank-${offset}`}
                                         id={`infolder:${folder.id}:${index * limits.folderPage + apps.length + offset}`}
+                                        key={`folder-blank-${offset}`}
                                     />
                                 )
                             )}
@@ -132,12 +150,13 @@ export default function FolderSheet({
                 </div>
             </motion.div>
 
-            {pages.length > 1 ? <PageDots count={pages.length} active={page} onGo={go} /> : null}
+            {pages.length > 1 ? (
+                <PageDots active={page} count={pages.length} onGo={go} />
+            ) : null}
 
             <button
-                onClick={onDissolve}
-                className='shrink-0 rounded-full bg-white/15 px-4 py-1.5 text-[12px] text-white/90 transition hover:bg-white/25'
-            >
+                className="shrink-0 rounded-full bg-white/15 px-4 py-1.5 text-[12px] text-white/90 transition hover:bg-white/25"
+                onClick={onDissolve}>
                 Empty onto the page
             </button>
         </motion.div>

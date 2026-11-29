@@ -1,9 +1,5 @@
 import { dequal } from 'dequal'
 
-import { isFolder } from '../../lib/core.types'
-import { chunk, keyOf, nameOf } from '../../lib/icon-state'
-import { isFolderSlot } from './editor.types'
-
 import type { AppIcon, IconState } from '../../lib/core.types'
 import type {
     Action,
@@ -17,13 +13,17 @@ import type {
     Zone,
 } from './editor.types'
 
+import { isFolder } from '../../lib/core.types'
+import { chunk, keyOf, nameOf } from '../../lib/icon-state'
+import { isFolderSlot } from './editor.types'
+
 let counter = 0
 const nextId = (prefix: string) => `${prefix}:${(counter += 1)}`
 
 const appSlot = (app: AppIcon): AppSlot => ({
+    app,
     id: keyOf(app),
     kind: 'app',
-    app,
 })
 
 export const toLayout = (state: IconState): Layout => {
@@ -31,10 +31,10 @@ export const toLayout = (state: IconState): Layout => {
         items.map(item =>
             isFolder(item)
                 ? {
+                      apps: item.iconLists.flat().map(appSlot),
                       id: nextId('folder'),
                       kind: 'folder' as const,
                       name: item.displayName,
-                      apps: item.iconLists.flat().map(appSlot),
                   }
                 : appSlot(item)
         )
@@ -49,11 +49,11 @@ export const toIconState = (layout: Layout, limits: Limits): IconState => {
             isFolderSlot(slot)
                 ? {
                       displayName: slot.name,
-                      listType: 'folder' as const,
                       iconLists: chunk(
                           slot.apps.map(child => child.app),
                           limits.folderPage
                       ),
+                      listType: 'folder' as const,
                   }
                 : slot.app
         )
@@ -73,17 +73,21 @@ const findSlot = (layout: Layout, id: string): Slot | undefined => {
     return undefined
 }
 
-const zoneOf = (layout: Layout, id: string): { zone: Zone; index: number } | undefined => {
+const zoneOf = (
+    layout: Layout,
+    id: string
+): undefined | { index: number; zone: Zone } => {
     const inDock = layout.dock.findIndex(slot => slot.id === id)
-    if (inDock >= 0) return { zone: { kind: 'dock' }, index: inDock }
+    if (inDock >= 0) return { index: inDock, zone: { kind: 'dock' } }
 
     for (const [page, slots] of layout.pages.entries()) {
         const at = slots.findIndex(slot => slot.id === id)
-        if (at >= 0) return { zone: { kind: 'page', page }, index: at }
+        if (at >= 0) return { index: at, zone: { kind: 'page', page } }
         for (const slot of slots) {
             if (!isFolderSlot(slot)) continue
             const child = slot.apps.findIndex(app => app.id === id)
-            if (child >= 0) return { zone: { kind: 'folder', id: slot.id }, index: child }
+            if (child >= 0)
+                return { index: child, zone: { id: slot.id, kind: 'folder' } }
         }
     }
     return undefined
@@ -95,35 +99,48 @@ const withoutIds = (layout: Layout, ids: Set<string>): Layout => ({
         page
             .filter(slot => !ids.has(slot.id))
             .map(slot =>
-                isFolderSlot(slot) ? { ...slot, apps: slot.apps.filter(app => !ids.has(app.id)) } : slot
+                isFolderSlot(slot)
+                    ? {
+                          ...slot,
+                          apps: slot.apps.filter(app => !ids.has(app.id)),
+                      }
+                    : slot
             )
     ),
 })
 
-/**
- * Resolve where slots land against the anchor slot, in the list the moved slots
- * have already been removed from. Indices computed before the removal go stale
- * the moment more than one slot moves, so the anchor is the thing that survives.
- */
-const place = <T extends { id: string }>(list: T[], slots: T[], target: Target): T[] => {
-    const anchor = target.anchorId ? list.findIndex(item => item.id === target.anchorId) : -1
-    const at = anchor < 0 ? list.length : target.position === 'after' ? anchor + 1 : anchor
+const place = <T extends { id: string }>(
+    list: T[],
+    slots: T[],
+    target: Target
+): T[] => {
+    const anchor = target.anchorId
+        ? list.findIndex(item => item.id === target.anchorId)
+        : -1
+    const at =
+        anchor < 0
+            ? list.length
+            : target.position === 'after'
+              ? anchor + 1
+              : anchor
     return [...list.slice(0, at), ...slots, ...list.slice(at)]
 }
 
 const insert = (layout: Layout, target: Target, slots: Slot[]): Layout => {
     const { zone } = target
 
-    if (zone.kind === 'dock') return { ...layout, dock: place(layout.dock, slots, target) }
+    if (zone.kind === 'dock')
+        return { ...layout, dock: place(layout.dock, slots, target) }
 
     if (zone.kind === 'page') {
         return {
             ...layout,
-            pages: layout.pages.map((page, at) => (at === zone.page ? place(page, slots, target) : page)),
+            pages: layout.pages.map((page, at) =>
+                at === zone.page ? place(page, slots, target) : page
+            ),
         }
     }
 
-    // A folder holds apps, never other folders — SpringBoard has no nesting.
     const apps = slots.filter((slot): slot is AppSlot => !isFolderSlot(slot))
     if (!apps.length) return layout
 
@@ -139,13 +156,11 @@ const insert = (layout: Layout, target: Target, slots: Slot[]): Layout => {
     }
 }
 
-/**
- * Drop folders that have been emptied out. Empty *pages* stay: one is usually
- * there because someone just added it to drag things onto.
- */
 const prune = (layout: Layout): Layout => ({
     ...layout,
-    pages: layout.pages.map(page => page.filter(slot => !isFolderSlot(slot) || slot.apps.length > 0)),
+    pages: layout.pages.map(page =>
+        page.filter(slot => !isFolderSlot(slot) || slot.apps.length > 0)
+    ),
 })
 
 const move = (layout: Layout, ids: string[], target: Target): Layout => {
@@ -155,8 +170,8 @@ const move = (layout: Layout, ids: string[], target: Target): Layout => {
         .filter((slot): slot is Slot => slot !== undefined)
     if (!moving.length) return layout
 
-    // Dropping a folder into a folder must not quietly spill its contents.
-    if (target.zone.kind === 'folder' && moving.some(isFolderSlot)) return layout
+    if (target.zone.kind === 'folder' && moving.some(isFolderSlot))
+        return layout
 
     const emptied = withoutIds(layout, new Set(moving.map(slot => slot.id)))
     return prune(insert(emptied, target, moving))
@@ -167,60 +182,98 @@ const combine = (layout: Layout, ids: string[], ontoId: string): Layout => {
     const where = zoneOf(layout, ontoId)
     if (!onto || !where || ids.includes(ontoId)) return layout
 
-    const moving = ids.map(id => findSlot(layout, id)).filter((slot): slot is Slot => slot !== undefined)
+    const moving = ids
+        .map(id => findSlot(layout, id))
+        .filter((slot): slot is Slot => slot !== undefined)
     if (!moving.length) return layout
 
-    // Folder onto folder would have to merge or nest, and neither is what anyone
-    // means by the gesture — treat it as a reorder and leave both folders whole.
     if (moving.some(isFolderSlot)) {
-        return move(layout, ids, { zone: where.zone, anchorId: ontoId, position: 'before' })
+        return move(layout, ids, {
+            anchorId: ontoId,
+            position: 'before',
+            zone: where.zone,
+        })
     }
 
-    if (isFolderSlot(onto)) return move(layout, ids, { zone: { kind: 'folder', id: onto.id } })
+    if (isFolderSlot(onto))
+        return move(layout, ids, { zone: { id: onto.id, kind: 'folder' } })
     if (where.zone.kind !== 'page') return layout
 
-    const members = [onto as AppSlot, ...(moving as AppSlot[])]
+    const members = [onto, ...(moving as AppSlot[])]
     const folder: FolderSlot = {
+        apps: members,
         id: nextId('folder'),
         kind: 'folder',
         name: members[0] ? nameOf(members[0].app) : 'Folder',
-        apps: members,
     }
 
     const emptied = withoutIds(layout, new Set([...ids, ontoId]))
     const after = layout.pages[where.zone.page]?.[where.index + 1]?.id
-    return prune(insert(emptied, { zone: where.zone, anchorId: after, position: 'before' }, [folder]))
+    return prune(
+        insert(
+            emptied,
+            { anchorId: after, position: 'before', zone: where.zone },
+            [folder]
+        )
+    )
 }
 
 const group = (layout: Layout, ids: string[], name: string): Layout => {
-    const moving = ids.map(id => findSlot(layout, id)).filter((slot): slot is Slot => slot !== undefined)
+    const moving = ids
+        .map(id => findSlot(layout, id))
+        .filter((slot): slot is Slot => slot !== undefined)
     if (!moving.length) return layout
 
-    const members = moving.flatMap(slot => (isFolderSlot(slot) ? slot.apps : [slot as AppSlot]))
-    const where = zoneOf(layout, moving[0].id)
+    const members = moving.flatMap(slot =>
+        isFolderSlot(slot) ? slot.apps : [slot]
+    )
+    const first = moving[0]
+    if (!first) return layout
+    const where = zoneOf(layout, first.id)
     const page = where?.zone.kind === 'page' ? where.zone.page : 0
-    const anchorId = where?.zone.kind === 'page' ? layout.pages[page]?.[where.index + 1]?.id : undefined
+    const anchorId =
+        where?.zone.kind === 'page'
+            ? layout.pages[page]?.[where.index + 1]?.id
+            : undefined
 
-    const folder: FolderSlot = { id: nextId('folder'), kind: 'folder', name, apps: members }
+    const folder: FolderSlot = {
+        apps: members,
+        id: nextId('folder'),
+        kind: 'folder',
+        name,
+    }
     const emptied = withoutIds(layout, new Set(ids))
-    return prune(insert(emptied, { zone: { kind: 'page', page }, anchorId, position: 'before' }, [folder]))
+    return prune(
+        insert(
+            emptied,
+            { anchorId, position: 'before', zone: { kind: 'page', page } },
+            [folder]
+        )
+    )
 }
 
 const dissolve = (layout: Layout, id: string): Layout => {
     const where = zoneOf(layout, id)
     const folder = findSlot(layout, id)
-    if (!where || !folder || !isFolderSlot(folder) || where.zone.kind !== 'page') return layout
+    if (
+        !where ||
+        !folder ||
+        !isFolderSlot(folder) ||
+        where.zone.kind !== 'page'
+    )
+        return layout
 
     const after = layout.pages[where.zone.page]?.[where.index + 1]?.id
     const emptied = withoutIds(layout, new Set([id]))
-    return prune(insert(emptied, { zone: where.zone, anchorId: after, position: 'before' }, folder.apps))
+    return prune(
+        insert(
+            emptied,
+            { anchorId: after, position: 'before', zone: where.zone },
+            folder.apps
+        )
+    )
 }
 
-/**
- * A page holds only so many icons. Anything over the limit rolls onto the front
- * of the next page the way it does on the phone, opening pages at the end until
- * everything fits.
- */
 const spill = (layout: Layout, limits: Limits): Layout => {
     if (layout.pages.every(page => page.length <= limits.page)) return layout
 
@@ -241,29 +294,62 @@ const spill = (layout: Layout, limits: Limits): Layout => {
 }
 
 const remember = (state: EditorState, layout: Layout): EditorState =>
-    layout === state.layout ? state : { layout, past: [...state.past, state.layout].slice(-50), future: [] }
+    layout === state.layout
+        ? state
+        : { future: [], layout, past: [...state.past, state.layout].slice(-50) }
 
-export const initialEditorState: EditorState = { layout: { dock: [], pages: [[]] }, past: [], future: [] }
+export const initialEditorState: EditorState = {
+    future: [],
+    layout: { dock: [], pages: [[]] },
+    past: [],
+}
 
-/**
- * The dock does not overflow anywhere, so a drop that would overfill it is
- * refused outright and the icon stays where it was.
- */
 export const makeEditorReducer =
     (limits: Limits) =>
     (state: EditorState, action: Action): EditorState => {
         const commit = (layout: Layout): EditorState =>
-            layout.dock.length > limits.dock ? state : remember(state, spill(layout, limits))
+            layout.dock.length > limits.dock
+                ? state
+                : remember(state, spill(layout, limits))
 
         switch (action.type) {
-            case 'load':
-                return { layout: toLayout(action.state), past: [], future: [] }
-            case 'move':
-                return commit(move(state.layout, action.ids, action.target))
+            case 'add-page':
+                return remember(state, {
+                    ...state.layout,
+                    pages: [...state.layout.pages, []],
+                })
             case 'combine':
                 return commit(combine(state.layout, action.ids, action.ontoId))
+            case 'dissolve':
+                return commit(dissolve(state.layout, action.id))
             case 'group':
                 return commit(group(state.layout, action.ids, action.name))
+            case 'load':
+                return { future: [], layout: toLayout(action.state), past: [] }
+            case 'move':
+                return commit(move(state.layout, action.ids, action.target))
+            case 'redo': {
+                const [next, ...rest] = state.future
+                if (!next) return state
+                return {
+                    future: rest,
+                    layout: next,
+                    past: [...state.past, state.layout],
+                }
+            }
+            case 'remove-page': {
+                if (
+                    state.layout.pages.length < 2 ||
+                    state.layout.pages[action.page]?.length
+                )
+                    return state
+                return remember(state, {
+                    ...state.layout,
+                    pages: state.layout.pages.filter(
+                        (_, at) => at !== action.page
+                    ),
+                })
+            }
             case 'rename':
                 return remember(state, {
                     ...state.layout,
@@ -275,37 +361,17 @@ export const makeEditorReducer =
                         )
                     ),
                 })
-            case 'dissolve':
-                return commit(dissolve(state.layout, action.id))
-            case 'add-page':
-                return remember(state, { ...state.layout, pages: [...state.layout.pages, []] })
-            case 'remove-page': {
-                if (state.layout.pages.length < 2 || state.layout.pages[action.page]?.length) return state
-                return remember(state, {
-                    ...state.layout,
-                    pages: state.layout.pages.filter((_, at) => at !== action.page),
-                })
-            }
             case 'undo': {
                 const previous = state.past[state.past.length - 1]
                 if (!previous) return state
                 return {
+                    future: [state.layout, ...state.future],
                     layout: previous,
                     past: state.past.slice(0, -1),
-                    future: [state.layout, ...state.future],
                 }
-            }
-            case 'redo': {
-                const [next, ...rest] = state.future
-                if (!next) return state
-                return { layout: next, past: [...state.past, state.layout], future: rest }
             }
         }
     }
 
-/**
- * Compared by value, not as text: the phone's folders arrive with their keys in
- * a different order than the editor writes them, so a string comparison saw an
- * edit in every layout that had a folder.
- */
-export const hasEdits = (baseline: IconState, edited: IconState): boolean => !dequal(baseline, edited)
+export const hasEdits = (baseline: IconState, edited: IconState): boolean =>
+    !dequal(baseline, edited)

@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { bareId, dockId, isWideTarget, panelTarget, parseDropTarget, sideOf } from './drop-target'
-
 import type { FolderSlot } from './editor.types'
+
+import {
+    bareId,
+    dockId,
+    isWideTarget,
+    panelTarget,
+    parseDropTarget,
+    sideOf,
+} from './drop-target'
 
 describe('drop target ids', () => {
     it('reads every kind of target back', () => {
@@ -10,20 +17,33 @@ describe('drop target ids', () => {
         expect(parseDropTarget('page:3')).toEqual({ kind: 'cell', page: 3 })
         expect(parseDropTarget('dock:1')).toEqual({ kind: 'dock' })
         expect(parseDropTarget('onto:com.apple.mobilesafari')).toEqual({
-            kind: 'onto',
             id: 'com.apple.mobilesafari',
+            kind: 'onto',
         })
         expect(parseDropTarget('nonsense')).toBeNull()
     })
 
     it('keeps the colons inside a folder id', () => {
-        const folder: FolderSlot = { id: 'folder:12', kind: 'folder', name: 'Games', apps: [] }
-        expect(parseDropTarget(panelTarget(folder))).toEqual({ kind: 'infolder', id: 'folder:12' })
-        expect(parseDropTarget('onto:folder:12')).toEqual({ kind: 'onto', id: 'folder:12' })
+        const folder: FolderSlot = {
+            apps: [],
+            id: 'folder:12',
+            kind: 'folder',
+            name: 'Games',
+        }
+        expect(parseDropTarget(panelTarget(folder))).toEqual({
+            id: 'folder:12',
+            kind: 'infolder',
+        })
+        expect(parseDropTarget('onto:folder:12')).toEqual({
+            id: 'folder:12',
+            kind: 'onto',
+        })
     })
 
     it('strips the per-page scope off a dock tile', () => {
-        expect(bareId(dockId(4, 'com.apple.mobilephone'))).toBe('com.apple.mobilephone')
+        expect(bareId(dockId(4, 'com.apple.mobilephone'))).toBe(
+            'com.apple.mobilephone'
+        )
         expect(bareId('com.apple.mobilephone')).toBe('com.apple.mobilephone')
     })
 

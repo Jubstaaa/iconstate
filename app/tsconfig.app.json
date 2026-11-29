@@ -1,0 +1,16 @@
+{
+    "extends": "@jubstaa/config/tsconfig/base",
+    "compilerOptions": {
+        "allowImportingTsExtensions": true,
+        "jsx": "react-jsx",
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
+        "moduleDetection": "force",
+        "noEmit": true,
+        "noUncheckedSideEffectImports": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "types": ["node", "vite/client"],
+        "useDefineForClassFields": true
+    },
+    "include": ["src", "test"]
+}

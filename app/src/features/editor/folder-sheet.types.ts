@@ -3,12 +3,12 @@ import type { Hint } from './home-editor.types'
 
 export interface FolderSheetProps {
     folder: FolderSlot
-    limits: Limits
-    selection: Set<string>
     hint?: Hint | null
-    onSelect: (id: string, additive: boolean) => void
-    onRename: (name: string) => void
-    onDissolve: () => void
+    limits: Limits
     onClose: () => void
     onContextMenu: (event: React.MouseEvent, id?: string) => void
+    onDissolve: () => void
+    onRename: (name: string) => void
+    onSelect: (id: string, additive: boolean) => void
+    selection: Set<string>
 }

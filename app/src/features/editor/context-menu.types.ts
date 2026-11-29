@@ -1,18 +1,18 @@
-export interface MenuItem {
-    label: string
-    shortcut?: string
-    danger?: boolean
-    disabled?: boolean
-    onPick: () => void
-}
-
-export interface ContextMenuState {
-    x: number
-    y: number
-    items: MenuItem[]
-}
-
 export interface ContextMenuProps {
     menu: ContextMenuState
     onClose: () => void
+}
+
+export interface ContextMenuState {
+    items: MenuItem[]
+    x: number
+    y: number
+}
+
+export interface MenuItem {
+    danger?: boolean
+    disabled?: boolean
+    label: string
+    onPick: () => void
+    shortcut?: string
 }

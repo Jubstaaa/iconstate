@@ -1,37 +1,32 @@
-/**
- * The grid SpringBoard reports, turned into what the editor and the planner
- * need. `app/src-tauri/src/plan.rs` falls back to the same defaults.
- */
 import type { Limits } from './core.types'
 
-/** 31 points clear at each edge of a 393 point screen, per Apple's UI kit. */
 const EDGE_SHARE = 31 / 393
 
 export const DEFAULT_LIMITS: Limits = {
-    dock: 4,
-    page: 24,
-    folderPage: 9,
-    pages: 15,
     columns: 4,
-    rows: 6,
-    folderColumns: 3,
-    folderRows: 3,
-    iconShare: 68 / 440,
-    gapShare: (1 - 2 * EDGE_SHARE - 4 * (68 / 440)) / 3,
+    dock: 4,
     edgeShare: EDGE_SHARE,
+    folderColumns: 3,
+    folderPage: 9,
+    folderRows: 3,
+    gapShare: (1 - 2 * EDGE_SHARE - 4 * (68 / 440)) / 3,
+    iconShare: 68 / 440,
+    page: 24,
+    pages: 15,
+    rows: 6,
 }
 
 export interface Metrics {
-    homeScreenIconWidth?: number
-    homeScreenIconDockMaxCount?: number
-    homeScreenIconMaxPages?: number
-    homeScreenIconFolderMaxPages?: number
-    homeScreenIconRows?: number
-    homeScreenIconColumns?: number
-    homeScreenIconFolderRows?: number
-    homeScreenIconFolderColumns?: number
-    homeScreenWidth?: number
     homeScreenHeight?: number
+    homeScreenIconColumns?: number
+    homeScreenIconDockMaxCount?: number
+    homeScreenIconFolderColumns?: number
+    homeScreenIconFolderMaxPages?: number
+    homeScreenIconFolderRows?: number
+    homeScreenIconMaxPages?: number
+    homeScreenIconRows?: number
+    homeScreenIconWidth?: number
+    homeScreenWidth?: number
 }
 
 export const limitsFrom = (metrics: Metrics | null): Limits => {
@@ -42,29 +37,35 @@ export const limitsFrom = (metrics: Metrics | null): Limits => {
 
     const rows = pick(metrics.homeScreenIconRows, DEFAULT_LIMITS.rows)
     const columns = pick(metrics.homeScreenIconColumns, DEFAULT_LIMITS.columns)
-    const folderRows = pick(metrics.homeScreenIconFolderRows, DEFAULT_LIMITS.folderRows)
-    const folderColumns = pick(metrics.homeScreenIconFolderColumns, DEFAULT_LIMITS.folderColumns)
+    const folderRows = pick(
+        metrics.homeScreenIconFolderRows,
+        DEFAULT_LIMITS.folderRows
+    )
+    const folderColumns = pick(
+        metrics.homeScreenIconFolderColumns,
+        DEFAULT_LIMITS.folderColumns
+    )
 
-    // The device reports the real icon width and screen width, so the grid is
-    // measured rather than guessed: icons come out the size they are on the phone
-    // and the gap is whatever is left over.
     const screenWidth = metrics.homeScreenWidth ?? 440
     const iconWidth = pick(metrics.homeScreenIconWidth, 68)
     const iconShare = iconWidth / screenWidth
-    const gapShare = columns > 1 ? (1 - 2 * EDGE_SHARE - columns * iconShare) / (columns - 1) : 0
+    const gapShare =
+        columns > 1
+            ? (1 - 2 * EDGE_SHARE - columns * iconShare) / (columns - 1)
+            : 0
 
     return {
+        columns,
         dock: pick(metrics.homeScreenIconDockMaxCount, DEFAULT_LIMITS.dock),
-        page: rows * columns,
+        edgeShare: EDGE_SHARE,
+        folderColumns,
         folderPage: folderRows * folderColumns,
+        folderRows,
+        gapShare: Math.max(gapShare, 0.02),
+        iconShare,
+        page: rows * columns,
         pages: pick(metrics.homeScreenIconMaxPages, DEFAULT_LIMITS.pages),
         rows,
-        columns,
-        folderRows,
-        folderColumns,
-        iconShare,
-        gapShare: Math.max(gapShare, 0.02),
-        edgeShare: EDGE_SHARE,
     }
 }
 

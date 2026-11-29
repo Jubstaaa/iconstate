@@ -1,0 +1,33 @@
+[
+    {
+        "name": "no answer from the phone falls back to a six by four iPhone",
+        "metrics": null,
+        "limits": { "dock": 4, "page": 24, "folderPage": 9, "pages": 15 }
+    },
+    {
+        "name": "the counts the phone reports are rounded",
+        "metrics": {
+            "homeScreenIconRows": 7,
+            "homeScreenIconColumns": 5,
+            "homeScreenIconFolderRows": 4,
+            "homeScreenIconFolderColumns": 4,
+            "homeScreenIconDockMaxCount": 4.0,
+            "homeScreenIconMaxPages": 20
+        },
+        "limits": { "dock": 4, "page": 35, "folderPage": 16, "pages": 20 }
+    },
+    {
+        "name": "a count that is zero or negative falls back",
+        "metrics": { "homeScreenIconRows": 0, "homeScreenIconColumns": -3 },
+        "limits": { "dock": 4, "page": 24, "folderPage": 9, "pages": 15 }
+    },
+    {
+        "name": "fractional counts round to the nearest whole number",
+        "metrics": {
+            "homeScreenIconRows": 5.6,
+            "homeScreenIconColumns": 3.4,
+            "homeScreenIconDockMaxCount": 5.5
+        },
+        "limits": { "dock": 6, "page": 18, "folderPage": 9, "pages": 15 }
+    }
+]

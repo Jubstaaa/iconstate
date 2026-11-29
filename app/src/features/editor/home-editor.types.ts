@@ -3,29 +3,29 @@ import type { Action, EditorState, Limits, Position } from './editor.types'
 
 export interface EditorCommands {
     busy: boolean
-    dirty: boolean
     canUndoWrite: boolean
-    onReload: () => void
-    onPropose: (lookUp: boolean) => void
-    onReview: () => void
+    dirty: boolean
     onDiscard: () => void
+    onPropose: (lookUp: boolean) => void
+    onReload: () => void
+    onReview: () => void
     onSaveRules: () => void
     onUndoWrite: () => void
 }
 
-export interface HomeEditorProps {
-    state: EditorState
-    limits: Limits
-    icons: IconManifest
-    selection: Set<string>
-    aspect: number
-    offline: string
-    commands: EditorCommands
-    dispatch: (action: Action) => void
-    onSelectionChange: (selection: Set<string>) => void
-}
-
 export interface Hint {
     id: string
-    side: Position | 'onto'
+    side: 'onto' | Position
+}
+
+export interface HomeEditorProps {
+    aspect: number
+    commands: EditorCommands
+    dispatch: (action: Action) => void
+    icons: IconManifest
+    limits: Limits
+    offline: string
+    onSelectionChange: (selection: Set<string>) => void
+    selection: Set<string>
+    state: EditorState
 }
