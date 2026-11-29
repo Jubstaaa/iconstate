@@ -8,4 +8,4 @@ reference/wall_home.png
 .env
 .env.*
 .mcp.json
-.claude
+.claude/

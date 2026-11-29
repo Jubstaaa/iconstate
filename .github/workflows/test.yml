@@ -54,3 +54,13 @@ jobs:
           tool: cargo-audit
       - run: cargo audit
         working-directory: app/src-tauri
+
+  check:
+    needs: [app]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          APP_RESULT: ${{ needs.app.result }}
+        run: test "$APP_RESULT" = success
