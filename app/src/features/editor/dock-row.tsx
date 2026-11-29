@@ -1,69 +1,75 @@
-import EmptyCell from './empty-cell'
-import { dockId } from './drop-target'
-import { useScreen } from './screen.context'
-import SlotTile from './slot-tile'
-
 import type { Limits, Slot } from './editor.types'
 import type { Hint } from './home-editor.types'
 
+import { dockId } from './drop-target'
+import EmptyCell from './empty-cell'
+import { useScreen } from './screen.context'
+import SlotTile from './slot-tile'
+
 interface DockRowProps {
-    page: number
-    slots: Slot[]
-    limits: Limits
-    selection: Set<string>
     hint?: Hint | null
+    limits: Limits
+    onContextMenu?: ((event: React.MouseEvent, id: string) => void) | undefined
     onSelect: (id: string, additive: boolean) => void
-    onContextMenu?: (event: React.MouseEvent, id: string) => void
+    page: number
+    selection: Set<string>
+    slots: Slot[]
 }
 
 export default function DockRow({
-    page,
-    slots,
-    limits,
-    selection,
     hint,
-    onSelect,
+    limits,
     onContextMenu,
+    onSelect,
+    page,
+    selection,
+    slots,
 }: DockRowProps) {
     const screen = useScreen()
     const blanks = Math.max(0, limits.dock - slots.length)
 
     return (
         <div
-            className='shrink-0'
+            className="shrink-0"
             style={{
                 height: screen.dockHeight,
-                paddingInline: screen.dockInsetX,
                 paddingBlock: screen.dockInsetY,
-            }}
-        >
+                paddingInline: screen.dockInsetX,
+            }}>
             <div
-                className='flex h-full items-center justify-center bg-white/[0.22] backdrop-blur-xl'
-                style={{ borderRadius: screen.dockRadius }}
-            >
+                className="flex h-full items-center justify-center bg-white/[0.22] backdrop-blur-xl"
+                style={{ borderRadius: screen.dockRadius }}>
                 <div
-                    className='grid'
+                    className="grid"
                     style={{
-                        gridTemplateColumns: `repeat(${limits.dock}, ${screen.icon}px)`,
                         columnGap: `${screen.gap}px`,
-                    }}
-                >
+                        gridTemplateColumns: `repeat(${limits.dock}, ${screen.icon}px)`,
+                    }}>
                     {slots.map(slot => (
                         <SlotTile
-                            key={slot.id}
-                            slot={slot}
-                            limits={limits}
-                            selected={selection.has(slot.id)}
-                            dimmed={selection.size > 0 && !selection.has(slot.id)}
-                            hint={hint?.id === dockId(page, slot.id) ? hint.side : undefined}
-                            labelled={false}
+                            dimmed={
+                                selection.size > 0 && !selection.has(slot.id)
+                            }
                             dragId={dockId(page, slot.id)}
-                            onSelect={onSelect}
+                            hint={
+                                hint?.id === dockId(page, slot.id)
+                                    ? hint.side
+                                    : undefined
+                            }
+                            key={slot.id}
+                            labelled={false}
+                            limits={limits}
                             onContextMenu={onContextMenu}
+                            onSelect={onSelect}
+                            selected={selection.has(slot.id)}
+                            slot={slot}
                         />
                     ))}
                     {Array.from({ length: blanks }, (_, offset) => (
-                        <EmptyCell key={`dock-blank-${offset}`} id={`dock:${slots.length + offset}`} />
+                        <EmptyCell
+                            id={`dock:${slots.length + offset}`}
+                            key={`dock-blank-${offset}`}
+                        />
                     ))}
                 </div>
             </div>

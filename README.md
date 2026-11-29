@@ -204,6 +204,8 @@ see.
 |---|---|
 | `app/src/lib/` | the layout engine: pure JSON in, JSON out, no device, fully tested |
 | `app/src/features/` | the editor — the phone frames, drag and drop, the diff sheet |
+| `app/src/hooks/` | the app's state split into hooks: busy guard, device polling, progress feed, layout, planner, updates |
+| `app/test/` | test support: loads the real fixtures from `reference/fixtures/` |
 | `app/src-tauri/src/device/` | `connection` finds the phone, `springboard` speaks to it, `icons` keeps the icon cache; thin on purpose, tested by hand |
 | `app/src-tauri/src/cli.rs` | the command line, parsed with `clap` |
 | `app/src-tauri/src/atomic.rs` | replacing a file through a temporary file and a rename, used for backups, rules and caches |
@@ -211,6 +213,10 @@ see.
 | `app/src-tauri/src/` | backups and the App Store lookup, next to the Tauri shell |
 | `reference/` | real-device fixtures the tests run against |
 | `scripts/` | the install script, bundle verification and version stamping |
+
+There is one validator. What SpringBoard would reject (an app lost or placed twice, a page, dock or folder over capacity) is checked in `app/src-tauri/src/plan.rs`, which the window's `apply_layout` command and the command line both run before anything is written; TypeScript has no second copy. The grid counts both sides derive from the phone's metrics are pinned by `reference/fixtures/grid-limits.vectors.json`, which a Rust test and a TypeScript test both read, and `reference/fixtures/planned-from-sorted-two-pages.json` is the TypeScript planner's output that a Rust test runs through the validator.
+
+The order of `RULES` and of the genre table is part of the algorithm (the first matching genre wins, and rules rank by position), which is why they are ordered lists rather than objects whose keys a linter may sort.
 
 The split is the whole architecture: CI has no phone, so everything that can be
 tested without one lives in `app/src/lib/` and never imports a Tauri command.
@@ -225,7 +231,7 @@ crate, and the layout engine is TypeScript in the app itself.
 ### Tests
 
 ```bash
-cd app && bun run check          # lint, types, formatting and the tests
+cd app && bun run format:check && bun run lint && bun run typecheck && bun run test && bun run knip && bun run jscpd && bun run depcruise
 cd app/src-tauri && cargo test   # the backup, command line and plan checks
 ```
 
