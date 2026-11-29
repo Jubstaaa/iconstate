@@ -3,14 +3,16 @@ import ReactDOM from 'react-dom/client'
 
 import App from './app'
 import CrashBoundary from './features/crash/crash-boundary'
-
 import './styles.css'
 
-// WKWebView shows its own context menu (Reload, Inspect) on top of ours unless
-// the default is refused for the whole document.
-document.addEventListener('contextmenu', event => event.preventDefault())
+document.addEventListener('contextmenu', event => {
+    event.preventDefault()
+})
 
-ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
+const root = document.getElementById('root')
+if (!root) throw new Error('index.html has no #root element')
+
+ReactDOM.createRoot(root).render(
     <React.StrictMode>
         <CrashBoundary>
             <App />

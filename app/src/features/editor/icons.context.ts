@@ -6,4 +6,5 @@ const IconsContext = createContext<IconManifest>({})
 
 export const IconsProvider = IconsContext.Provider
 
-export const useIcon = (key: string): string | undefined => useContext(IconsContext)[key]
+export const useIcon = (key: string): string | undefined =>
+    useContext(IconsContext)[key]

@@ -1,8 +1,8 @@
 //! What the command line checks before it lets a layout near the phone.
 //!
-//! The window runs the same rules in `app/src/lib/validate.ts`; the command line
-//! has no TypeScript to call, so the ones that can lose an app or get a write
-//! refused are repeated here.
+//! The window and the command line both go through this one validator: the
+//! window's `apply_layout` command checks the plan here before anything reaches
+//! the phone, so there is no second copy of the rules in TypeScript.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -18,7 +18,9 @@ pub struct Limits {
 }
 
 impl Limits {
-    /// The grid SpringBoard reports, with the same fallbacks the window uses.
+    /// The grid SpringBoard reports, with fallbacks for what it leaves out.
+    /// `reference/fixtures/grid-limits.vectors.json` pins the numbers for both
+    /// this and `app/src/lib/limits.ts`, which derives the same counts for drawing.
     pub fn from_metrics(metrics: &Value) -> Self {
         let pick = |key: &str, fallback: usize| {
             metrics
@@ -214,15 +216,19 @@ mod tests {
     use super::{check, ensure_valid, keeps_every_app, keys, Limits};
 
     fn fixture() -> Value {
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../reference/fixtures/state-c3.json"
-        );
-        serde_json::from_str(&std::fs::read_to_string(path).expect("fixture")).expect("json")
+        fixture_named("sorted-one-page-a.json")
     }
 
     fn limits() -> Limits {
         Limits::from_metrics(&Value::Null)
+    }
+
+    fn fixture_named(name: &str) -> Value {
+        let path = format!(
+            "{}/../../reference/fixtures/{name}",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        serde_json::from_str(&std::fs::read_to_string(path).expect("fixture")).expect("json")
     }
 
     fn app(key: &str) -> Value {
@@ -235,6 +241,28 @@ mod tests {
         let report = check(&state, &state, &limits());
         assert!(report.ok, "{:?}", report.issues);
         assert!(!keys(&state).is_empty());
+    }
+
+    #[test]
+    fn the_limits_match_the_shared_vectors() {
+        let vectors = fixture_named("grid-limits.vectors.json");
+        for vector in vectors.as_array().expect("a list of vectors") {
+            let got = Limits::from_metrics(&vector["metrics"]);
+            let expected = &vector["limits"];
+            let name = &vector["name"];
+            assert_eq!(json!(got.dock), expected["dock"], "{name}");
+            assert_eq!(json!(got.page), expected["page"], "{name}");
+            assert_eq!(json!(got.folder_page), expected["folderPage"], "{name}");
+            assert_eq!(json!(got.pages), expected["pages"], "{name}");
+        }
+    }
+
+    #[test]
+    fn the_plan_the_typescript_planner_makes_passes() {
+        let inventory = fixture_named("sorted-two-pages.json");
+        let planned = fixture_named("planned-from-sorted-two-pages.json");
+        let report = check(&planned, &inventory, &limits());
+        assert!(report.ok, "{:?}", report.issues);
     }
 
     #[test]

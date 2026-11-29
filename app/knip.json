@@ -1,0 +1,5 @@
+{
+    "$schema": "https://unpkg.com/knip@6/schema.json",
+    "ignoreBinaries": ["tsc"],
+    "ignoreDependencies": ["eslint-plugin-jsx-a11y"]
+}

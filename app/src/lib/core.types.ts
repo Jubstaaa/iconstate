@@ -6,74 +6,66 @@ export interface AppIcon {
     iconModDate?: string
 }
 
-export interface FolderIcon {
-    displayName: string
-    listType: 'folder'
-    iconLists: AppIcon[][]
-}
-
-export type IconStateItem = AppIcon | FolderIcon
-
-export type IconState = IconStateItem[][]
-
-/** What the device says fits where. */
-export interface Limits {
-    dock: number
-    page: number
-    folderPage: number
-    pages: number
-    columns: number
-    rows: number
-    folderColumns: number
-    folderRows: number
-    /** Icon width as a share of screen width, straight from the device. */
-    iconShare: number
-    /** Gap between columns, derived so the row adds up to the screen. */
-    gapShare: number
-    edgeShare: number
+export interface CoreFailure {
+    events: ProgressEvent[]
+    message: string
 }
 
 export interface Device {
-    serial: string
     connection: string
     device_id: number
+    serial: string
+}
+
+export interface FolderIcon {
+    displayName: string
+    iconLists: AppIcon[][]
+    listType: 'folder'
+}
+
+export type IconState = IconStateItem[][]
+
+export type IconStateItem = AppIcon | FolderIcon
+
+export interface Limits {
+    columns: number
+    dock: number
+    edgeShare: number
+    folderColumns: number
+    folderPage: number
+    folderRows: number
+
+    gapShare: number
+
+    iconShare: number
+    page: number
+    pages: number
+    rows: number
 }
 
 export interface ProgressEvent {
-    event: string
     [key: string]: unknown
-}
-
-export interface CoreFailure {
-    message: string
-    events: ProgressEvent[]
+    event: string
 }
 
 export const isFolder = (item: IconStateItem): item is FolderIcon =>
-    (item as FolderIcon).listType === 'folder'
-
-export interface Move {
-    key: string
-    displayName: string
-    before: string
-    after: string
-}
+    'iconLists' in item
 
 export interface DiffSummary {
-    empty: boolean
-    touched: number
-    moves: Move[]
+    addedApps: { displayName: string; key: string }[]
     addedFolders: string[]
+    empty: boolean
+    moves: Move[]
+    removedApps: { displayName: string; key: string }[]
     removedFolders: string[]
-    addedApps: { key: string; displayName: string }[]
-    removedApps: { key: string; displayName: string }[]
+    touched: number
 }
 
 export type IconManifest = Record<string, string>
 
-export type Assignments = Record<string, string>
-
-export interface UnsortedApp {
-    key: string
+export interface Move {
+    after: string
+    before: string
     displayName: string
+    key: string
 }

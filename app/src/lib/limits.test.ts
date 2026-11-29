@@ -1,8 +1,27 @@
 import { describe, expect, it } from 'vitest'
 
+import type { Limits } from './core.types'
+import type { Metrics } from './limits'
+
+import { loadFixture } from '../../test/fixtures'
 import { DEFAULT_LIMITS, deviceAspect, limitsFrom } from './limits'
 
+interface Vector {
+    limits: Pick<Limits, 'dock' | 'folderPage' | 'page' | 'pages'>
+    metrics: Metrics | null
+    name: string
+}
+
+const vectors = loadFixture('grid-limits.vectors.json') as Vector[]
+
 describe('the grid the phone reports', () => {
+    it.each(vectors)(
+        'agrees with the Rust validator: $name',
+        ({ limits, metrics }) => {
+            expect(limitsFrom(metrics)).toMatchObject(limits)
+        }
+    )
+
     it('falls back to a six by four iPhone before the phone has answered', () => {
         expect(limitsFrom(null)).toBe(DEFAULT_LIMITS)
         expect(deviceAspect(null)).toBeCloseTo(440 / 956)
@@ -10,19 +29,29 @@ describe('the grid the phone reports', () => {
 
     it('takes the counts the phone reports, rounded', () => {
         const limits = limitsFrom({
-            homeScreenIconRows: 7,
             homeScreenIconColumns: 5,
-            homeScreenIconFolderRows: 4,
-            homeScreenIconFolderColumns: 4,
             homeScreenIconDockMaxCount: 4.0,
+            homeScreenIconFolderColumns: 4,
+            homeScreenIconFolderRows: 4,
             homeScreenIconMaxPages: 20,
+            homeScreenIconRows: 7,
         })
 
-        expect(limits).toMatchObject({ rows: 7, columns: 5, page: 35, folderPage: 16, dock: 4, pages: 20 })
+        expect(limits).toMatchObject({
+            columns: 5,
+            dock: 4,
+            folderPage: 16,
+            page: 35,
+            pages: 20,
+            rows: 7,
+        })
     })
 
     it('ignores a count that is missing, zero or negative', () => {
-        const limits = limitsFrom({ homeScreenIconRows: 0, homeScreenIconColumns: -3 })
+        const limits = limitsFrom({
+            homeScreenIconColumns: -3,
+            homeScreenIconRows: 0,
+        })
 
         expect(limits.rows).toBe(DEFAULT_LIMITS.rows)
         expect(limits.columns).toBe(DEFAULT_LIMITS.columns)
@@ -30,14 +59,22 @@ describe('the grid the phone reports', () => {
     })
 
     it('sizes icons from the measured widths and leaves the rest to the gaps', () => {
-        const limits = limitsFrom({ homeScreenWidth: 400, homeScreenIconWidth: 60, homeScreenIconColumns: 4 })
+        const limits = limitsFrom({
+            homeScreenIconColumns: 4,
+            homeScreenIconWidth: 60,
+            homeScreenWidth: 400,
+        })
 
         expect(limits.iconShare).toBeCloseTo(60 / 400)
-        const row = 2 * limits.edgeShare + 4 * limits.iconShare + 3 * limits.gapShare
+        const row =
+            2 * limits.edgeShare + 4 * limits.iconShare + 3 * limits.gapShare
         expect(row).toBeCloseTo(1)
     })
 
     it('never lets the gap collapse when the icons would overfill the row', () => {
-        expect(limitsFrom({ homeScreenWidth: 100, homeScreenIconWidth: 60 }).gapShare).toBe(0.02)
+        expect(
+            limitsFrom({ homeScreenIconWidth: 60, homeScreenWidth: 100 })
+                .gapShare
+        ).toBe(0.02)
     })
 })

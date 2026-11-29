@@ -4,8 +4,12 @@ import { assignmentsFromGenres, folderForGenres } from './genres'
 
 describe('genre mapping', () => {
     it('lets a specific genre beat the app own primary one', () => {
-        expect(folderForGenres(['Photo & Video', 'Social Networking'])).toBe('Social')
-        expect(folderForGenres(['Lifestyle', 'Social Networking'])).toBe('Social')
+        expect(folderForGenres(['Photo & Video', 'Social Networking'])).toBe(
+            'Social'
+        )
+        expect(folderForGenres(['Lifestyle', 'Social Networking'])).toBe(
+            'Social'
+        )
     })
 
     it('maps a single genre straight through', () => {
@@ -24,7 +28,13 @@ describe('genre mapping', () => {
     })
 
     it('turns only the resolvable ones into assignments', () => {
-        expect(assignmentsFromGenres({ 'com.a': ['Games'], 'com.b': [], 'com.c': ['Nonsense'] })).toEqual({
+        expect(
+            assignmentsFromGenres({
+                'com.a': ['Games'],
+                'com.b': [],
+                'com.c': ['Nonsense'],
+            })
+        ).toEqual({
             'com.a': 'Games',
         })
     })

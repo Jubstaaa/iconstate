@@ -1,52 +1,69 @@
-import { Component } from 'react'
+import type { ReactNode } from 'react'
 
-import type { ErrorInfo, ReactNode } from 'react'
+import { useState } from 'react'
+import { ErrorBoundary } from 'react-error-boundary'
 
 interface CrashBoundaryProps {
     children: ReactNode
 }
 
-interface CrashBoundaryState {
-    error: Error | null
+interface CrashScreenProps {
+    error: unknown
+    onRetry: () => void
     where: string
 }
 
-/** Without this a render error unmounts everything and the window just goes black. */
-export default class CrashBoundary extends Component<CrashBoundaryProps, CrashBoundaryState> {
-    state: CrashBoundaryState = { error: null, where: '' }
+const messageOf = (error: unknown): string =>
+    error instanceof Error ? error.message : String(error)
 
-    static getDerivedStateFromError(error: Error): Partial<CrashBoundaryState> {
-        return { error }
-    }
+const stackOf = (error: unknown): string =>
+    error instanceof Error ? (error.stack ?? error.message) : String(error)
 
-    componentDidCatch(error: Error, info: ErrorInfo) {
-        this.setState({ where: info.componentStack ?? '' })
-        console.error('render failed', error, info.componentStack)
-    }
+export default function CrashBoundary({ children }: CrashBoundaryProps) {
+    const [where, setWhere] = useState('')
 
-    render() {
-        const { error, where } = this.state
-        if (!error) return this.props.children
+    return (
+        <ErrorBoundary
+            fallbackRender={({ error, resetErrorBoundary }) => (
+                <CrashScreen
+                    error={error}
+                    onRetry={resetErrorBoundary}
+                    where={where}
+                />
+            )}
+            onError={(error, info) => {
+                setWhere(info.componentStack ?? '')
+                console.error('render failed', error, info.componentStack)
+            }}
+            onReset={() => {
+                setWhere('')
+            }}>
+            {children}
+        </ErrorBoundary>
+    )
+}
 
-        return (
-            <div className='grid h-full place-items-center p-6'>
-                <div className='max-w-full space-y-3 overflow-auto'>
-                    <p className='text-[13px] font-semibold text-alarm'>Something in the editor crashed</p>
-                    <p className='text-[12px] text-chalk'>{error.message}</p>
-                    <pre className='text-[11px] whitespace-pre-wrap text-chalk'>
-                        {String(error?.stack ?? error)}
-                    </pre>
-                    <pre className='text-[10px] whitespace-pre-wrap text-dim'>
-                        {where.split('\n').slice(0, 12).join('\n')}
-                    </pre>
-                    <button
-                        onClick={() => this.setState({ error: null, where: '' })}
-                        className='rounded-lg bg-panel px-3 py-1.5 text-[12px] ring-1 ring-hairline'
-                    >
-                        Try again
-                    </button>
-                </div>
+function CrashScreen({ error, onRetry, where }: CrashScreenProps) {
+    return (
+        <div className="grid h-full place-items-center p-6">
+            <div className="max-w-full space-y-3 overflow-auto">
+                <p className="text-[13px] font-semibold text-alarm">
+                    Something in the editor crashed
+                </p>
+                <p className="text-[12px] text-chalk">{messageOf(error)}</p>
+                <pre className="text-[11px] whitespace-pre-wrap text-chalk">
+                    {stackOf(error)}
+                </pre>
+                <pre className="text-[10px] whitespace-pre-wrap text-dim">
+                    {where.split('\n').slice(0, 12).join('\n')}
+                </pre>
+                <button
+                    className="rounded-lg bg-panel px-3 py-1.5 text-[12px] ring-1 ring-hairline"
+                    onClick={onRetry}
+                    type="button">
+                    Try again
+                </button>
             </div>
-        )
-    }
+        </div>
+    )
 }
