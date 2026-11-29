@@ -51,7 +51,8 @@ pub fn save(rules: &UserRules) -> Result<PathBuf> {
 
     let body = serde_json::to_string_pretty(rules)
         .map_err(|error| format!("could not write your rules: {error}"))?;
-    std::fs::write(&path, body).map_err(|error| format!("could not write your rules: {error}"))?;
+    crate::atomic::write(&path, body.as_bytes(), None)
+        .map_err(|error| format!("could not write your rules: {error}"))?;
     Ok(path)
 }
 

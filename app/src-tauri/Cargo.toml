@@ -29,6 +29,5 @@ tauri-plugin-updater = "2.14.1"
 tauri-plugin-process = "2.4.0"
 dirs = "7"
 time = { version = "0.3", features = ["formatting", "macros"] }
-
-[dev-dependencies]
 tempfile = "3.27.0"
+clap = { version = "4.6.10", features = ["derive"] }

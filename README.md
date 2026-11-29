@@ -204,7 +204,10 @@ see.
 |---|---|
 | `app/src/lib/` | the layout engine: pure JSON in, JSON out, no device, fully tested |
 | `app/src/features/` | the editor — the phone frames, drag and drop, the diff sheet |
-| `app/src-tauri/src/device.rs` | lockdown + SpringBoard; thin on purpose, tested by hand |
+| `app/src-tauri/src/device/` | `connection` finds the phone, `springboard` speaks to it, `icons` keeps the icon cache; thin on purpose, tested by hand |
+| `app/src-tauri/src/cli.rs` | the command line, parsed with `clap` |
+| `app/src-tauri/src/atomic.rs` | replacing a file through a temporary file and a rename, used for backups, rules and caches |
+| `app/src-tauri/examples/` | `probe` and `restore`: developer tools for poking a real phone (`cargo run --example probe`), not part of the app |
 | `app/src-tauri/src/` | backups and the App Store lookup, next to the Tauri shell |
 | `reference/` | real-device fixtures the tests run against |
 | `scripts/` | the install script, bundle verification and version stamping |

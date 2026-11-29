@@ -3,21 +3,10 @@
 
 use std::path::PathBuf;
 
+use clap::{Parser, Subcommand};
 use serde_json::{json, Value};
 
 use crate::{backup, device, plan, write};
-
-const USAGE: &str = "\
-usage: iconstate <command> [--device UDID]
-
-  devices                  list connected iPhones
-  snapshot [--output FILE] save the current layout (stdout without --output)
-  check PLAN               validate a layout file against the phone
-  apply PLAN               back up, write, read back; rolls back if an app goes missing
-  restore [BACKUP]         write a backup back (the last one before a write by default)
-  backups                  list saved backups, newest first
-
-Run without a command to open the app. Exit status: 0 done, 1 failed, 2 refused.";
 
 const FAILED: i32 = 1;
 const REFUSED: i32 = 2;
@@ -30,36 +19,47 @@ pub fn wanted(args: &[String]) -> bool {
         .is_some_and(|first| !first.starts_with("-psn_"))
 }
 
-struct Args {
-    words: Vec<String>,
+/// Drives the iPhone home screen without the window: every command prints JSON.
+#[derive(Debug, Parser)]
+#[command(
+    name = "iconstate",
+    after_help = "Run without a command to open the app. Exit status: 0 done, 1 failed, 2 refused."
+)]
+struct Cli {
+    /// Which iPhone to use (the first one found by default)
+    #[arg(long, global = true, value_name = "UDID")]
     device: Option<String>,
-    output: Option<PathBuf>,
+
+    #[command(subcommand)]
+    command: Command,
 }
 
-fn parse(args: &[String]) -> Result<Args, String> {
-    let mut parsed = Args {
-        words: Vec::new(),
-        device: None,
-        output: None,
-    };
-
-    let mut rest = args.iter();
-    while let Some(arg) = rest.next() {
-        let mut value = |flag: &str| {
-            rest.next()
-                .cloned()
-                .ok_or_else(|| format!("{flag} needs a value"))
-        };
-        match arg.as_str() {
-            "--device" => parsed.device = Some(value("--device")?),
-            "--output" | "-o" => parsed.output = Some(PathBuf::from(value("--output")?)),
-            flag if flag.starts_with('-') && !matches!(flag, "-h" | "--help") => {
-                return Err(format!("unknown option {flag}"))
-            }
-            word => parsed.words.push(word.to_owned()),
-        }
-    }
-    Ok(parsed)
+#[derive(Debug, Subcommand)]
+enum Command {
+    /// List connected iPhones
+    Devices,
+    /// Save the current layout (stdout without --output)
+    Snapshot {
+        #[arg(short, long, value_name = "FILE")]
+        output: Option<PathBuf>,
+    },
+    /// Validate a layout file against the phone
+    Check {
+        #[arg(value_name = "PLAN")]
+        plan: String,
+    },
+    /// Back up, write, read back; rolls back if an app goes missing
+    Apply {
+        #[arg(value_name = "PLAN")]
+        plan: String,
+    },
+    /// Write a backup back (the last one before a write by default)
+    Restore {
+        #[arg(value_name = "BACKUP")]
+        backup: Option<PathBuf>,
+    },
+    /// List saved backups, newest first
+    Backups,
 }
 
 fn read_json(path: &str) -> Result<Value, String> {
@@ -73,21 +73,16 @@ fn pretty(value: &Value) -> String {
 }
 
 pub fn run(args: &[String]) -> i32 {
-    let parsed = match parse(args) {
-        Ok(parsed) => parsed,
+    let cli = match Cli::try_parse_from(
+        std::iter::once("iconstate").chain(args.iter().map(String::as_str)),
+    ) {
+        Ok(cli) => cli,
         Err(error) => {
-            eprintln!("{error}\n\n{USAGE}");
-            return REFUSED;
+            let code = if error.use_stderr() { REFUSED } else { 0 };
+            let _ = error.print();
+            return code;
         }
     };
-
-    let words: Vec<&str> = parsed.words.iter().map(String::as_str).collect();
-    if matches!(words.as_slice(), [] | ["help"])
-        || args.iter().any(|arg| arg == "-h" || arg == "--help")
-    {
-        println!("{USAGE}");
-        return 0;
-    }
 
     let runtime = match tokio::runtime::Runtime::new() {
         Ok(runtime) => runtime,
@@ -100,7 +95,7 @@ pub fn run(args: &[String]) -> i32 {
         }
     };
 
-    match runtime.block_on(dispatch(&words, &parsed)) {
+    match runtime.block_on(dispatch(&cli)) {
         Ok((answer, code)) => {
             println!("{}", pretty(&answer));
             code
@@ -112,20 +107,15 @@ pub fn run(args: &[String]) -> i32 {
     }
 }
 
-async fn dispatch(words: &[&str], args: &Args) -> Outcome {
-    let serial = args.device.as_deref();
-    match words {
-        ["devices"] => Ok((json!(device::devices().await?), 0)),
-        ["snapshot"] => snapshot(serial, args.output.as_ref()).await,
-        ["check", file] => check(serial, file).await,
-        ["apply", file] => apply(serial, file).await,
-        ["restore"] => restore(serial, None).await,
-        ["restore", file] => restore(serial, Some(PathBuf::from(file))).await,
-        ["backups"] => Ok((json!(backup::history()), 0)),
-        _ => Err(format!(
-            "unknown command: {} (see iconstate help)",
-            words.join(" ")
-        )),
+async fn dispatch(cli: &Cli) -> Outcome {
+    let serial = cli.device.as_deref();
+    match &cli.command {
+        Command::Devices => Ok((json!(device::devices().await?), 0)),
+        Command::Snapshot { output } => snapshot(serial, output.as_ref()).await,
+        Command::Check { plan } => check(serial, plan).await,
+        Command::Apply { plan } => apply(serial, plan).await,
+        Command::Restore { backup } => restore(serial, backup.clone()).await,
+        Command::Backups => Ok((json!(backup::history()), 0)),
     }
 }
 
@@ -135,7 +125,7 @@ async fn snapshot(serial: Option<&str>, output: Option<&PathBuf>) -> Outcome {
         return Ok((state, 0));
     };
 
-    std::fs::write(output, pretty(&state))
+    crate::atomic::write(output, pretty(&state).as_bytes(), None)
         .map_err(|error| format!("could not write {}: {error}", output.display()))?;
     Ok((
         json!({ "device": about, "apps": plan::keys(&state).len(), "file": output }),
@@ -184,10 +174,16 @@ fn quiet(_: Value) {}
 
 #[cfg(test)]
 mod tests {
-    use super::{parse, wanted};
+    use clap::Parser;
+
+    use super::{wanted, Cli, Command};
 
     fn args(words: &[&str]) -> Vec<String> {
         words.iter().map(|word| word.to_string()).collect()
+    }
+
+    fn parse(words: &[&str]) -> Result<Cli, clap::Error> {
+        Cli::try_parse_from(std::iter::once("iconstate").chain(words.iter().copied()))
     }
 
     #[test]
@@ -199,15 +195,42 @@ mod tests {
 
     #[test]
     fn options_go_anywhere() {
-        let parsed = parse(&args(&["--device", "ABC", "snapshot", "-o", "now.json"])).unwrap();
-        assert_eq!(parsed.words, ["snapshot"]);
+        let parsed = parse(&["--device", "ABC", "snapshot", "-o", "now.json"]).unwrap();
         assert_eq!(parsed.device.as_deref(), Some("ABC"));
-        assert_eq!(parsed.output.unwrap().to_str(), Some("now.json"));
+        match parsed.command {
+            Command::Snapshot { output } => assert_eq!(output.unwrap().to_str(), Some("now.json")),
+            other => panic!("{other:?}"),
+        }
+
+        let after = parse(&["snapshot", "--device", "ABC"]).unwrap();
+        assert_eq!(after.device.as_deref(), Some("ABC"));
     }
 
     #[test]
     fn a_flag_without_its_value_is_refused() {
-        assert!(parse(&args(&["snapshot", "--output"])).is_err());
-        assert!(parse(&args(&["snapshot", "--force"])).is_err());
+        assert!(parse(&["snapshot", "--output"]).is_err());
+        assert!(parse(&["snapshot", "--force"]).is_err());
+        assert!(parse(&["--device"]).is_err());
+    }
+
+    #[test]
+    fn commands_take_the_arguments_they_name() {
+        assert!(matches!(
+            parse(&["check", "plan.json"]).unwrap().command,
+            Command::Check { plan } if plan == "plan.json"
+        ));
+        assert!(matches!(
+            parse(&["restore"]).unwrap().command,
+            Command::Restore { backup: None }
+        ));
+        assert!(parse(&["apply"]).is_err());
+        assert!(parse(&["bogus"]).is_err());
+    }
+
+    #[test]
+    fn help_is_not_an_error() {
+        let error = parse(&["--help"]).unwrap_err();
+        assert!(!error.use_stderr());
+        assert!(parse(&["help"]).is_err());
     }
 }
