@@ -1,41 +1,15 @@
-//! Everything that talks to the phone, and nothing else.
-//!
-//! No layout rules live here — this module only knows lockdown, SpringBoard and
-//! how to turn what they answer into JSON.
-
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+//! The SpringBoard conversation: framing, reading and writing the icon state.
 
 use base64::Engine as _;
-use idevice::provider::UsbmuxdProvider;
-use idevice::services::lockdown::LockdownClient;
 use idevice::services::springboardservices::SpringBoardServicesClient;
-use idevice::usbmuxd::{Connection, UsbmuxdAddr, UsbmuxdConnection};
-use idevice::IdeviceService;
-use serde::Serialize;
+
+use super::connection::{info, provider, springboard, DeviceInfo};
+use super::Result;
 
 const FORMAT_VERSION: &str = "2";
-const LABEL: &str = "iconstate";
-
-pub type Result<T> = std::result::Result<T, String>;
-
-#[derive(Debug, Serialize)]
-pub struct DeviceRow {
-    pub serial: String,
-    pub connection: String,
-    pub device_id: u32,
-}
-
-#[derive(Debug, Default, Serialize)]
-pub struct DeviceInfo {
-    pub name: Option<String>,
-    pub ios: Option<String>,
-    pub model: Option<String>,
-    pub serial: Option<String>,
-}
 
 /// SpringBoard answers in plist types; everything above this module sees JSON.
-fn to_json(value: &plist::Value) -> serde_json::Value {
+pub(super) fn to_json(value: &plist::Value) -> serde_json::Value {
     match value {
         plist::Value::String(text) => serde_json::Value::String(text.clone()),
         plist::Value::Boolean(flag) => serde_json::Value::Bool(*flag),
@@ -83,86 +57,10 @@ fn to_plist(value: &serde_json::Value) -> plist::Value {
     }
 }
 
-fn command(name: &str) -> plist::Dictionary {
+pub(super) fn command(name: &str) -> plist::Dictionary {
     let mut request = plist::Dictionary::new();
     request.insert("command".into(), plist::Value::String(name.into()));
     request
-}
-
-async fn muxer() -> Result<UsbmuxdConnection> {
-    UsbmuxdConnection::default()
-        .await
-        .map_err(|error| format!("usbmuxd is not answering: {error}"))
-}
-
-pub async fn devices() -> Result<Vec<DeviceRow>> {
-    let found = muxer()
-        .await?
-        .get_devices()
-        .await
-        .map_err(|error| format!("could not list devices: {error}"))?;
-
-    Ok(found
-        .into_iter()
-        .map(|device| DeviceRow {
-            serial: device.udid,
-            connection: match device.connection_type {
-                Connection::Usb => "USB".into(),
-                Connection::Network(address) => address.to_string(),
-                Connection::Unknown(what) => what,
-            },
-            device_id: device.device_id,
-        })
-        .collect())
-}
-
-async fn provider(serial: Option<&str>) -> Result<UsbmuxdProvider> {
-    let mut muxer = muxer().await?;
-    let found = muxer
-        .get_devices()
-        .await
-        .map_err(|error| format!("could not list devices: {error}"))?;
-
-    let device = match serial {
-        Some(serial) => found.into_iter().find(|device| device.udid == serial),
-        None => found.into_iter().next(),
-    }
-    .ok_or_else(|| "no iPhone is plugged in".to_string())?;
-
-    let addr = UsbmuxdAddr::from_env_var().unwrap_or_default();
-    Ok(device.to_provider(addr, LABEL))
-}
-
-pub async fn info(provider: &UsbmuxdProvider) -> Result<DeviceInfo> {
-    let mut lockdown = LockdownClient::connect(provider)
-        .await
-        .map_err(|error| format!("could not reach the device over USB: {error}"))?;
-
-    let values = lockdown
-        .get_value(None, None)
-        .await
-        .map_err(|error| format!("the device would not say what it is: {error}"))?;
-
-    let read = |key: &str| {
-        values
-            .as_dictionary()
-            .and_then(|map| map.get(key))
-            .and_then(plist::Value::as_string)
-            .map(str::to_owned)
-    };
-
-    Ok(DeviceInfo {
-        name: read("DeviceName"),
-        ios: read("ProductVersion"),
-        model: read("ProductType"),
-        serial: read("UniqueDeviceID"),
-    })
-}
-
-async fn springboard(provider: &UsbmuxdProvider) -> Result<SpringBoardServicesClient> {
-    SpringBoardServicesClient::connect(provider)
-        .await
-        .map_err(|error| format!("SpringBoard would not open: {error}"))
 }
 
 /// SpringBoard frames every message with a big-endian length. The crate wraps
@@ -189,7 +87,7 @@ async fn tell(
         .map_err(|error| format!("could not ask for {what}: {error}"))
 }
 
-async fn ask(
+pub(super) async fn ask(
     client: &mut SpringBoardServicesClient,
     request: plist::Dictionary,
     what: &str,
@@ -306,83 +204,4 @@ pub async fn write_icon_state_as(
 
     let settled = read_state(&mut springboard(&provider).await?).await?;
     Ok((about, settled))
-}
-
-/// Where an app's icon is cached. Keys arrive from the window, so one that is
-/// not a plain file name — and could write outside the cache — gets no file.
-fn icon_file(directory: &Path, key: &str) -> Option<PathBuf> {
-    let plain = !key.is_empty() && !key.contains(['/', '\\', '\0']);
-    plain.then(|| directory.join(format!("{key}.png")))
-}
-
-/// Pull each app's icon into the cache directory, skipping what is already there.
-pub async fn icons(
-    serial: Option<&str>,
-    wanted: &[String],
-    directory: &Path,
-    mut on_icon: impl FnMut(&str, usize, usize),
-) -> Result<BTreeMap<String, PathBuf>> {
-    std::fs::create_dir_all(directory)
-        .map_err(|error| format!("could not make the icon cache: {error}"))?;
-
-    let mut manifest = BTreeMap::new();
-    let mut missing = Vec::new();
-
-    for key in wanted {
-        let Some(path) = icon_file(directory, key) else {
-            continue;
-        };
-        if path.is_file() {
-            manifest.insert(key.clone(), path);
-        } else {
-            missing.push(key.clone());
-        }
-    }
-
-    if missing.is_empty() {
-        return Ok(manifest);
-    }
-
-    let provider = provider(serial).await?;
-    let mut client = springboard(&provider).await?;
-
-    for (index, key) in missing.iter().enumerate() {
-        let mut request = command("getIconPNGData");
-        request.insert("bundleId".into(), plist::Value::String(key.clone()));
-
-        if let Ok(answer) = ask(&mut client, request, "an app icon").await {
-            let png = answer
-                .as_dictionary()
-                .and_then(|map| map.get("pngData"))
-                .and_then(plist::Value::as_data);
-
-            if let Some((png, path)) = png.zip(icon_file(directory, key)) {
-                if std::fs::write(&path, png).is_ok() {
-                    manifest.insert(key.clone(), path);
-                }
-            }
-        }
-        on_icon(key, index + 1, missing.len());
-    }
-
-    Ok(manifest)
-}
-
-#[cfg(test)]
-mod tests {
-    use std::path::Path;
-
-    use super::icon_file;
-
-    #[test]
-    fn an_icon_is_cached_only_under_a_plain_file_name() {
-        let cache = Path::new("/cache");
-        assert_eq!(
-            icon_file(cache, "com.apple.mobilesafari"),
-            Some(cache.join("com.apple.mobilesafari.png"))
-        );
-        assert_eq!(icon_file(cache, "../../Library/LaunchAgents/x"), None);
-        assert_eq!(icon_file(cache, "a/b"), None);
-        assert_eq!(icon_file(cache, ""), None);
-    }
 }

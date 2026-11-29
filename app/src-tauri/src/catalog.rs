@@ -33,7 +33,7 @@ fn store(path: &Path, catalog: &Genres) {
         let _ = std::fs::create_dir_all(parent);
     }
     if let Ok(body) = serde_json::to_string_pretty(catalog) {
-        let _ = std::fs::write(path, body);
+        let _ = crate::atomic::write(path, body.as_bytes(), None);
     }
 }
 

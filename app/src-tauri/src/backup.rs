@@ -54,7 +54,8 @@ pub fn save(state: &Value, serial: Option<&str>, kind: &str) -> Result<PathBuf> 
     let body = serde_json::to_string_pretty(state)
         .map_err(|error| format!("could not write the backup: {error}"))?;
 
-    std::fs::write(&path, body).map_err(|error| format!("could not write the backup: {error}"))?;
+    crate::atomic::write(&path, body.as_bytes(), None)
+        .map_err(|error| format!("could not write the backup: {error}"))?;
     Ok(path)
 }
 
