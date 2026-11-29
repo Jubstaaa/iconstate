@@ -38,7 +38,7 @@
         "sonner": "^2.0.8"
     },
     "devDependencies": {
-        "@jubstaa/config": "^3.9.0",
+        "@jubstaa/config": "^3.11.0",
         "@tailwindcss/vite": "^4.3.5",
         "@tauri-apps/cli": "^2.12.4",
         "@testing-library/dom": "^10.4.2",
