@@ -36,10 +36,11 @@ them.
 curl -fsSL https://raw.githubusercontent.com/Jubstaaa/iconstate/main/scripts/install.sh | bash
 ```
 
-That downloads the latest release, puts it in `/Applications` and opens it. Then
-plug an iPhone in over USB and tap Trust on the phone.
+That downloads the latest release, checks it against the SHA-256 checksum GitHub
+publishes for the asset, puts it in `/Applications` and opens it. Then plug an
+iPhone in over USB and tap Trust on the phone.
 
-The script is [fifty lines you can read first][install]. It exists because of
+The script is [sixty lines you can read first][install]. It exists because of
 the last thing it does: the build is not signed with an Apple developer
 certificate, and recent macOS calls unsigned downloads *damaged* rather than
 asking, so the quarantine flag has to be cleared.
@@ -53,7 +54,8 @@ $99.
 After that the app updates itself: when a new release is out it says so and
 installs it in place.
 
-Prefer to do it by hand? Take the `.dmg` from [releases][releases], drag the app
+Prefer to do it by hand? Take the `.dmg` from [releases][releases], compare
+`shasum -a 256` of it with the SHA-256 shown next to the asset, drag the app
 across, then run:
 
 ```bash
