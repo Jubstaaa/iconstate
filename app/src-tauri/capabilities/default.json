@@ -10,6 +10,7 @@
         "core:window:allow-set-size",
         "updater:default",
         "core:app:allow-version",
-        "process:default"
+        "process:default",
+        "sentry:default"
     ]
 }

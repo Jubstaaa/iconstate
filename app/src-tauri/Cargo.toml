@@ -31,3 +31,5 @@ dirs = "7"
 time = { version = "0.3", features = ["formatting", "macros"] }
 tempfile = "3.27.0"
 clap = { version = "4.6.10", features = ["derive"] }
+sentry = { version = "0.49", default-features = false, features = ["backtrace", "contexts", "panic", "reqwest", "rustls"] }
+tauri-plugin-sentry = { version = "0.9", default-features = false }
