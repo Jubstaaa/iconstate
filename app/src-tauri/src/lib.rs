@@ -5,13 +5,15 @@ pub mod cli;
 pub mod device;
 mod paths;
 mod plan;
+mod reporting;
 mod rules;
 mod write;
 
 use std::path::PathBuf;
 
 use serde_json::json;
-use tauri::{AppHandle, Emitter};
+use tauri::menu::{CheckMenuItem, Menu, MenuItemKind, HELP_SUBMENU_ID};
+use tauri::{AppHandle, Emitter, Runtime};
 
 const PROGRESS_EVENT: &str = "iconstate://progress";
 
@@ -175,12 +177,51 @@ async fn restore_backup(
     Ok(restored.settled)
 }
 
+fn error_reports_menu<R: Runtime>(app: &AppHandle<R>, on: bool) -> tauri::Result<Menu<R>> {
+    let menu = Menu::default(app)?;
+    let toggle = CheckMenuItem::with_id(
+        app,
+        reporting::MENU_ID,
+        "Send Error Reports",
+        true,
+        on,
+        None::<&str>,
+    )?;
+    if let Some(MenuItemKind::Submenu(help)) = menu.get(HELP_SUBMENU_ID) {
+        help.append(&toggle)?;
+    }
+    Ok(menu)
+}
+
+fn toggle_error_reports<R: Runtime>(app: &AppHandle<R>) {
+    let mut settings = reporting::load();
+    settings.send_error_reports = !settings.send_error_reports;
+    let payload = match reporting::save(&settings) {
+        Ok(()) => json!({ "on": settings.send_error_reports }),
+        Err(error) => json!({ "error": error }),
+    };
+    let _ = app.emit(reporting::CHANGED_EVENT, payload);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let settings = reporting::load();
+    let reporting = reporting::start(&settings);
+    let mut builder = tauri::Builder::default();
+    if let Some(reporting) = &reporting {
+        builder = builder.plugin(reporting.plugin.clone());
+    }
+
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .menu(move |app| error_reports_menu(app, settings.send_error_reports))
+        .on_menu_event(|app, event| {
+            if event.id() == reporting::MENU_ID {
+                toggle_error_reports(app);
+            }
+        })
         .setup(|_app| {
             #[cfg(debug_assertions)]
             {

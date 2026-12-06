@@ -7,6 +7,7 @@ import DiffReview from './features/diff-review/diff-review'
 import HomeEditor from './features/editor/home-editor'
 import { useBusyGuard } from './hooks/use-busy-guard'
 import { useDevices } from './hooks/use-devices'
+import { useErrorReportsNotice } from './hooks/use-error-reports-notice'
 import { useLayout } from './hooks/use-layout'
 import { usePlanner } from './hooks/use-planner'
 import { useProgressFeed } from './hooks/use-progress-feed'
@@ -27,6 +28,7 @@ export default function App() {
         setStatus,
     })
     useUpdateCheck()
+    useErrorReportsNotice()
 
     const commands: EditorCommands = {
         busy,

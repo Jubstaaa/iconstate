@@ -198,6 +198,21 @@ anyway. Formats 1 and 3 also report every folder as an empty cell, so they carry
 strictly less than format 2. The placement lives somewhere this service cannot
 see.
 
+## Error reports
+
+Off unless you turn them on: **Help → Send Error Reports**. The choice is kept
+in `~/.iconstate/settings.json` and applies the next time IconState opens.
+
+When on, a Rust panic or an error in the window sends a report to the
+maintainer's self-hosted [GlitchTip](https://glitchtip.com), through the
+official Sentry SDK and
+[`tauri-plugin-sentry`](https://github.com/getsentry/sentry-tauri). A report
+holds the error, where in the code it happened, and the app, macOS and webview
+versions. It never holds your name, your Mac's name or home folder path, the
+iPhone's layout or serial number, breadcrumbs or a memory dump; `app/src-tauri/src/reporting.rs`
+removes them before anything is sent. Builds without the `GLITCHTIP_DSN`
+variable, such as your own, have no address to send to.
+
 ## Development
 
 ### Where things live

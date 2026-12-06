@@ -61,6 +61,8 @@ export interface DiffSummary {
     touched: number
 }
 
+export type ErrorReportsChange = { error: string } | { on: boolean }
+
 export type IconManifest = Record<string, string>
 
 export interface Move {

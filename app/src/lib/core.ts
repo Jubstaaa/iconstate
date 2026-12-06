@@ -4,6 +4,7 @@ import { listen } from '@tauri-apps/api/event'
 import type {
     CoreFailure,
     Device,
+    ErrorReportsChange,
     IconManifest,
     IconState,
     ProgressEvent,
@@ -11,6 +12,7 @@ import type {
 import type { UserRules } from './rules'
 
 const PROGRESS_EVENT = 'iconstate://progress'
+const ERROR_REPORTS_EVENT = 'iconstate://error-reports'
 
 export const getErrorMessage = (error: unknown): string => {
     const failure = error as CoreFailure | undefined
@@ -20,6 +22,13 @@ export const getErrorMessage = (error: unknown): string => {
 
 export const onProgress = (handler: (event: ProgressEvent) => void) =>
     listen<ProgressEvent>(PROGRESS_EVENT, ({ payload }) => {
+        handler(payload)
+    })
+
+export const onErrorReportsChange = (
+    handler: (change: ErrorReportsChange) => void
+) =>
+    listen<ErrorReportsChange>(ERROR_REPORTS_EVENT, ({ payload }) => {
         handler(payload)
     })
 
