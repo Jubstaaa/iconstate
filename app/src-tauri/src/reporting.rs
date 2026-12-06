@@ -56,11 +56,12 @@ pub fn start(settings: &Settings) -> Option<Reporting> {
         .filter(|_| settings.send_error_reports)
         .filter(|dsn| dsn.parse::<sentry::types::Dsn>().is_ok())?;
     let plugin = tauri_plugin_sentry::Sentry::new();
+    let home = dirs::home_dir().map(|home| home.to_string_lossy().into_owned());
     let options = sentry::ClientOptions::new()
         .dsn(dsn)
         .maybe_release(sentry::release_name!())
         .send_default_pii(false)
-        .before_send(scrub)
+        .before_send(move |event| Some(scrub(event, home.as_deref())))
         .add_integration(plugin.clone());
 
     Some(Reporting {
@@ -69,10 +70,24 @@ pub fn start(settings: &Settings) -> Option<Reporting> {
     })
 }
 
-fn scrub(mut event: Event<'static>) -> Option<Event<'static>> {
+fn without_home(text: &str, home: Option<&str>) -> String {
+    match home.filter(|home| !home.is_empty()) {
+        Some(home) => text.replace(home, "~"),
+        None => text.to_owned(),
+    }
+}
+
+fn scrub(mut event: Event<'static>, home: Option<&str>) -> Event<'static> {
     event.user = None;
     event.server_name = None;
     event.breadcrumbs = Default::default();
+    event.message = event.message.map(|message| without_home(&message, home));
+    for exception in &mut event.exception.values {
+        exception.value = exception
+            .value
+            .as_deref()
+            .map(|value| without_home(value, home));
+    }
     if let Some(request) = event.request.as_mut() {
         request.cookies = None;
         request.data = None;
@@ -83,13 +98,13 @@ fn scrub(mut event: Event<'static>) -> Option<Event<'static>> {
             url.set_fragment(None);
         }
     }
-    Some(event)
+    event
 }
 
 #[cfg(test)]
 mod tests {
     use super::{load_from, save_to, scrub, Settings};
-    use sentry::protocol::{Breadcrumb, Event, Request, User};
+    use sentry::protocol::{Breadcrumb, Event, Exception, Request, User};
 
     #[test]
     fn reports_stay_off_without_a_settings_file() {
@@ -139,12 +154,20 @@ mod tests {
             ..Default::default()
         };
         event.breadcrumbs.values.push(Breadcrumb::default());
+        event.exception.values.push(Exception {
+            value: Some("could not read /Users/ilker/.iconstate/rules.json".into()),
+            ..Default::default()
+        });
 
-        let scrubbed = scrub(event).expect("kept");
+        let scrubbed = scrub(event, Some("/Users/ilker"));
 
         assert!(scrubbed.user.is_none());
         assert!(scrubbed.server_name.is_none());
         assert!(scrubbed.breadcrumbs.values.is_empty());
+        assert_eq!(
+            scrubbed.exception.values[0].value.as_deref(),
+            Some("could not read ~/.iconstate/rules.json")
+        );
         let request = scrubbed.request.expect("request");
         assert!(request.query_string.is_none());
         assert_eq!(

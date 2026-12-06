@@ -208,8 +208,8 @@ maintainer's self-hosted [GlitchTip](https://glitchtip.com), through the
 official Sentry SDK and
 [`tauri-plugin-sentry`](https://github.com/getsentry/sentry-tauri). A report
 holds the error, where in the code it happened, and the app, macOS and webview
-versions. It never holds your name, your Mac's name, the iPhone's layout or
-serial number, breadcrumbs or a memory dump; `app/src-tauri/src/reporting.rs`
+versions. It never holds your name, your Mac's name or home folder path, the
+iPhone's layout or serial number, breadcrumbs or a memory dump; `app/src-tauri/src/reporting.rs`
 removes them before anything is sent. Builds without the `GLITCHTIP_DSN`
 variable, such as your own, have no address to send to.
 
