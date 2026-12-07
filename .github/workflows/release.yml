@@ -6,7 +6,7 @@ on:
 
 jobs:
   release:
-    name: draft release
+    name: release
     runs-on: macos-15
     permissions:
       contents: write
@@ -52,7 +52,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - name: Check the bundle
         run: ./scripts/verify-bundle.sh
-      - name: Put the install notes above the changes
+      - name: Publish the release with the install notes above the changes
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ steps.draft.outputs.id }}
@@ -60,4 +60,5 @@ jobs:
           changes=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq .body)
           { cat .github/release-notes.md; echo; echo "$changes"; } > "$RUNNER_TEMP/notes.md"
           gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
-            -F "name=IconState $GITHUB_REF_NAME" -F "body=@$RUNNER_TEMP/notes.md" > /dev/null
+            -f "name=IconState $GITHUB_REF_NAME" -F "body=@$RUNNER_TEMP/notes.md" \
+            -F draft=false -f make_latest=true > /dev/null
