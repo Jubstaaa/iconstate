@@ -1,0 +1,23 @@
+{
+    "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+    "include-component-in-tag": false,
+    "draft": true,
+    "force-tag-creation": true,
+    "changelog-sections": [
+        { "type": "feat", "section": "New" },
+        { "type": "fix", "section": "Fixed" },
+        { "type": "perf", "section": "Faster" },
+        { "type": "refactor", "section": "Changed" }
+    ],
+    "packages": {
+        "app": {
+            "release-type": "node",
+            "changelog-path": "../CHANGELOG.md",
+            "extra-files": [
+                { "type": "json", "path": "src-tauri/tauri.conf.json", "jsonpath": "$.version" },
+                { "type": "toml", "path": "src-tauri/Cargo.toml", "jsonpath": "$.package.version" },
+                { "type": "toml", "path": "src-tauri/Cargo.lock", "jsonpath": "$.package[?(@.name.value=='iconstate')].version" }
+            ]
+        }
+    }
+}

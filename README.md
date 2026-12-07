@@ -148,7 +148,7 @@ CI also runs clippy, `rustfmt` and a dependency audit for each side. The load-be
 
 ## Deployment
 
-Pushing a `v*` tag runs `release.yml`: it stamps the version from the tag, writes the notes with git-cliff, builds the app and `.dmg` with the signed updater manifest, and leaves them as a draft GitHub release. Publishing the draft is what installed copies see as an update.
+Releases come from release-please: merging its release pull request sets the version in `app/package.json`, `tauri.conf.json`, `Cargo.toml` and `Cargo.lock` (`release-please-config.json`), writes `CHANGELOG.md` from the conventional commits, and opens a draft GitHub release with its tag. The tag runs `release.yml`, which builds the app and `.dmg` with the signed updater manifest into that draft and puts the install notes (`.github/release-notes.md`) above the changes. Publishing the draft is what installed copies see as an update.
 
 ## Sponsoring
 
