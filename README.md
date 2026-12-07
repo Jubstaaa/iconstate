@@ -148,7 +148,7 @@ CI also runs clippy, `rustfmt` and a dependency audit for each side. The load-be
 
 ## Deployment
 
-Releases come from release-please: merging its release pull request sets the version in `app/package.json`, `tauri.conf.json`, `Cargo.toml` and `Cargo.lock` (`release-please-config.json`), writes `app/CHANGELOG.md` from the conventional commits, and opens a draft GitHub release with its tag. The tag runs `release.yml`, which builds the app and `.dmg` with the signed updater manifest into that draft puts the install notes (`.github/release-notes.md`) above the changes and publishes the release once every step passed; installed copies then see the update. A failed build leaves the draft unpublished.
+Releases come from release-please: merging its release pull request sets the version in `app/package.json` (which `tauri.conf.json` reads), `Cargo.toml` and `Cargo.lock` (`release-please-config.json`), writes `app/CHANGELOG.md` from the conventional commits, and opens a draft GitHub release with its tag. The tag runs `release.yml`, which builds the app and `.dmg` with the signed updater manifest into that draft puts the install notes (`.github/release-notes.md`) above the changes and publishes the release once every step passed; installed copies then see the update. A failed build leaves the draft unpublished.
 
 ## Sponsoring
 
