@@ -1,5 +1,4 @@
 import { DndContext } from '@dnd-kit/core'
-import { AnimatePresence } from 'motion/react'
 import { useCallback, useMemo, useState } from 'react'
 
 import type { HomeEditorProps } from './home-editor.types'
@@ -107,11 +106,13 @@ export default function HomeEditor({
 
                     <DragGhost limits={limits} slot={dragging} />
 
-                    <AnimatePresence>
-                        {menu ? (
-                            <ContextMenu menu={menu} onClose={closeMenu} />
-                        ) : null}
-                    </AnimatePresence>
+                    {menu ? (
+                        <ContextMenu
+                            key={`${menu.x},${menu.y}`}
+                            menu={menu}
+                            onClose={closeMenu}
+                        />
+                    ) : null}
                 </DndContext>
             </ScreenProvider>
         </IconsProvider>

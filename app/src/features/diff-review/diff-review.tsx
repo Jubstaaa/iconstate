@@ -1,3 +1,11 @@
+import { Button } from '@/components/ui/button'
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog'
+
 import type { DiffReviewProps } from './diff-review.types'
 
 export default function DiffReview({
@@ -7,20 +15,23 @@ export default function DiffReview({
     onCancel,
 }: DiffReviewProps) {
     return (
-        <div className="fixed inset-0 z-30 grid place-items-center bg-black/70 p-8 backdrop-blur-sm">
-            <section
-                aria-labelledby="diff-review-title"
-                aria-modal="true"
-                className="flex max-h-full w-full max-w-2xl flex-col gap-3 rounded-2xl bg-panel p-5 ring-1 ring-hairline"
-                role="dialog">
+        <Dialog
+            onOpenChange={open => {
+                if (!open && !busy) onCancel()
+            }}
+            open>
+            <DialogContent
+                className="flex max-h-[calc(100%-4rem)] w-full flex-col gap-3 rounded-2xl bg-panel p-5 text-chalk ring-1 ring-hairline sm:max-w-2xl"
+                onInteractOutside={event => {
+                    event.preventDefault()
+                }}
+                showCloseButton={false}>
                 <header className="flex items-baseline justify-between gap-4">
-                    <h2
-                        className="text-sm font-semibold"
-                        id="diff-review-title">
+                    <DialogTitle className="text-sm font-semibold">
                         {change.empty
                             ? 'Nothing to write — the device already matches'
                             : `${change.touched} icons will move`}
-                    </h2>
+                    </DialogTitle>
                     <span className="text-xs text-dim">
                         {change.addedFolders.length} folders added ·{' '}
                         {change.removedFolders.length} removed
@@ -60,25 +71,27 @@ export default function DiffReview({
                     </ul>
                 )}
 
-                <p className="text-xs text-dim">
+                <DialogDescription className="text-xs text-dim">
                     A backup is written before anything reaches the device.
-                </p>
+                </DialogDescription>
 
                 <div className="flex justify-end gap-2">
-                    <button
-                        className="rounded-lg bg-ink px-3 py-1.5 text-xs ring-1 ring-hairline disabled:opacity-40"
+                    <Button
                         disabled={busy}
-                        onClick={onCancel}>
+                        onClick={onCancel}
+                        type="button"
+                        variant="outline">
                         Keep editing
-                    </button>
-                    <button
-                        className="rounded-lg bg-glow px-3 py-1.5 text-xs font-semibold text-ink disabled:opacity-40"
+                    </Button>
+                    <Button
+                        className="font-semibold"
                         disabled={busy || change.empty}
-                        onClick={onApply}>
+                        onClick={onApply}
+                        type="button">
                         Write to iPhone
-                    </button>
+                    </Button>
                 </div>
-            </section>
-        </div>
+            </DialogContent>
+        </Dialog>
     )
 }
