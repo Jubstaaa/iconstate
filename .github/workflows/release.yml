@@ -13,7 +13,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -28,25 +27,22 @@ jobs:
           toolchain: stable
       - run: bun install --frozen-lockfile
         working-directory: app
-      - name: Stamp the version from the tag
-        run: bun run scripts/set-version.ts "${GITHUB_REF_NAME}"
-      - name: Write the notes from the commits
-        id: notes
+      - name: Find the draft release-please opened for this tag
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          brew install git-cliff
-          {
-            echo 'content<<CLIFF_NOTES_EOF'
-            git cliff --config cliff.toml --latest --strip header
-            echo CLIFF_NOTES_EOF
-          } >> "$GITHUB_OUTPUT"
+          for _ in $(seq 10); do
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\" and .draft) | .id")
+            [ -n "$id" ] && break
+            sleep 6
+          done
+          [ -n "$id" ] || { echo "::error::no draft release for $GITHUB_REF_NAME"; exit 1; }
+          echo "id=$id" >> "$GITHUB_OUTPUT"
       - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
         with:
           projectPath: app
-          tagName: ${{ github.ref_name }}
-          releaseName: IconState ${{ github.ref_name }}
-          releaseBody: ${{ steps.notes.outputs.content }}
-          releaseDraft: true
-          prerelease: false
+          releaseId: ${{ steps.draft.outputs.id }}
           includeUpdaterJson: true
           args: --bundles app,dmg
         env:
@@ -56,3 +52,12 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - name: Check the bundle
         run: ./scripts/verify-bundle.sh
+      - name: Put the install notes above the changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.draft.outputs.id }}
+        run: |
+          changes=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq .body)
+          { cat .github/release-notes.md; echo; echo "$changes"; } > "$RUNNER_TEMP/notes.md"
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
+            -F "name=IconState $GITHUB_REF_NAME" -F "body=@$RUNNER_TEMP/notes.md" > /dev/null
