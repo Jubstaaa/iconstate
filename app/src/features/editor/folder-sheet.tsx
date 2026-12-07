@@ -2,6 +2,7 @@ import { useDroppable } from '@dnd-kit/core'
 import { motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 
+import { Button } from '@/components/ui/button'
 import { chunk } from '@/lib/icon-state'
 
 import type { FolderSheetProps } from './folder-sheet.types'
@@ -114,11 +115,12 @@ export default function FolderSheet({
                 <PageDots active={page} count={pages.length} onGo={go} />
             ) : null}
 
-            <button
-                className="shrink-0 rounded-full bg-white/15 px-4 py-1.5 text-[12px] text-white/90 transition hover:bg-white/25"
-                onClick={onDissolve}>
+            <Button
+                className="shrink-0 rounded-full border-0 bg-white/15 px-4 text-[12px] text-white/90 hover:bg-white/25"
+                onClick={onDissolve}
+                type="button">
                 Empty onto the page
-            </button>
+            </Button>
         </motion.div>
     )
 }

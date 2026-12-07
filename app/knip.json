@@ -1,5 +1,8 @@
 {
     "$schema": "https://unpkg.com/knip@6/schema.json",
     "ignoreBinaries": ["tsc"],
-    "ignoreDependencies": ["eslint-plugin-jsx-a11y"]
+    "ignoreDependencies": ["eslint-plugin-jsx-a11y"],
+    "ignoreIssues": {
+        "src/components/ui/**": ["exports"]
+    }
 }

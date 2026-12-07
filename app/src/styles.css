@@ -1,4 +1,8 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
 
 @theme {
     --font-sans:
@@ -11,6 +15,26 @@
     --color-dim: #8b94a4;
     --color-glow: #5b8cff;
     --color-alarm: #ff6b6b;
+
+    --color-background: var(--color-ink);
+    --color-foreground: var(--color-chalk);
+    --color-card: var(--color-panel);
+    --color-card-foreground: var(--color-chalk);
+    --color-popover: #1c1f26;
+    --color-popover-foreground: var(--color-chalk);
+    --color-primary: var(--color-glow);
+    --color-primary-foreground: var(--color-ink);
+    --color-secondary: var(--color-ink);
+    --color-secondary-foreground: var(--color-chalk);
+    --color-muted: var(--color-hairline);
+    --color-muted-foreground: var(--color-dim);
+    --color-accent: rgb(255 255 255 / 0.1);
+    --color-accent-foreground: var(--color-chalk);
+    --color-destructive: var(--color-alarm);
+    --color-border: var(--color-hairline);
+    --color-input: var(--color-hairline);
+    --color-ring: var(--color-glow);
+    --font-heading: var(--font-sans);
 }
 
 @layer base {

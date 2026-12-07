@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 
+import { Button } from '@/components/ui/button'
+
 interface CrashBoundaryProps {
     children: ReactNode
 }
@@ -57,12 +59,9 @@ function CrashScreen({ error, onRetry, where }: CrashScreenProps) {
                 <pre className="text-[10px] whitespace-pre-wrap text-dim">
                     {where.split('\n').slice(0, 12).join('\n')}
                 </pre>
-                <button
-                    className="rounded-lg bg-panel px-3 py-1.5 text-[12px] ring-1 ring-hairline"
-                    onClick={onRetry}
-                    type="button">
+                <Button onClick={onRetry} type="button" variant="outline">
                     Try again
-                </button>
+                </Button>
             </div>
         </div>
     )
