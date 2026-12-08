@@ -138,13 +138,25 @@ variable, such as your own, have no address to send to.
 
 ## Development
 
+Everything except the desktop window runs in Docker.
+
 ```bash
-cd app && bun install && bun run tauri dev
-cd app && bun run format:check && bun run lint && bun run typecheck && bun run test && bun run knip && bun run jscpd && bun run depcruise
-cd app/src-tauri && cargo test
+docker compose up --watch
 ```
 
-CI also runs clippy, `rustfmt` and a dependency audit for each side. The load-bearing tests run the real fixtures in `reference/fixtures/` through the planner: planning is idempotent, every app is placed exactly once, and a state does not differ from itself. If those fail, nothing may be written to a phone. `cargo run --example probe` pokes a real phone during development.
+This installs the frontend dependencies inside the container and runs the frontend tests in watch mode. The first run also installs the lefthook `pre-push` hook, which runs `bun run verify` (format, lint, typecheck, test, knip, jscpd, depcruise and build, then `cargo fmt`, `cargo clippy` and `cargo test` against the Linux build of the crate) in the container before every push; if the hook is missing, write it with `docker compose run --rm dev bunx lefthook install`. Run the same checks by hand with:
+
+```bash
+docker compose run --rm dev bun run verify
+```
+
+`tauri dev` is the one exception, because a container cannot open a macOS window. It runs on the host with Bun and rustup; rustup installs the Rust version pinned in `rust-toolchain.toml` on first use:
+
+```bash
+cd app && bun install && bun run tauri dev
+```
+
+CI also runs the checks on macOS, where clippy sees the macOS-only code, and a dependency audit for each side. The load-bearing tests run the real fixtures in `reference/fixtures/` through the planner: planning is idempotent, every app is placed exactly once, and a state does not differ from itself. If those fail, nothing may be written to a phone. `cargo run --example probe` pokes a real phone during development.
 
 ## Deployment
 

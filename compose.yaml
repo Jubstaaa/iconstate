@@ -1,0 +1,20 @@
+services:
+    dev:
+        build:
+            target: dev
+        volumes:
+            - .:/app
+            - node_modules:/app/app/node_modules
+            - cargo_registry:/usr/local/cargo/registry
+            - cargo_target:/cargo-target
+        develop:
+            watch:
+                - path: app/package.json
+                  action: restart
+                - path: app/bun.lock
+                  action: restart
+
+volumes:
+    node_modules:
+    cargo_registry:
+    cargo_target:
