@@ -6,12 +6,12 @@ on:
 
 permissions: {}
 
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+
 jobs:
-    doctor:
-        permissions:
-            contents: read
-        uses: Jubstaaa/deploy-actions/.github/workflows/doctor.yml@d78fde23767911d024976120dd3a8f32ef29d64a # v6.0.0
     title:
         permissions:
             pull-requests: read
-        uses: Jubstaaa/deploy-actions/.github/workflows/pr-title.yml@d78fde23767911d024976120dd3a8f32ef29d64a # v6.0.0
+        uses: Jubstaaa/deploy-actions/.github/workflows/pr-title.yml@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0

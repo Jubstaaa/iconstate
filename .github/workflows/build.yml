@@ -14,6 +14,7 @@ jobs:
   dmg:
     name: macOS arm64 dmg
     runs-on: macos-26
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

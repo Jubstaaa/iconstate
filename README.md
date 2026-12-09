@@ -144,7 +144,7 @@ Everything except the desktop window runs in Docker.
 docker compose up --watch
 ```
 
-This installs the frontend dependencies inside the container and runs the frontend tests in watch mode. The first run also installs the lefthook `pre-push` hook, which runs `bun run verify` (format, lint, typecheck, test, knip, jscpd, depcruise and build, then `cargo fmt`, `cargo clippy` and `cargo test` against the Linux build of the crate) in the container before every push; if the hook is missing, write it with `docker compose run --rm dev bunx lefthook install`. Run the same checks by hand with:
+This installs the frontend dependencies inside the container and runs the frontend tests in watch mode. The first run also installs the lefthook hooks, which run in the container: before every commit ESLint and Prettier fix the staged files, and before every push `bun run typecheck` runs; if the hooks are missing, write them with `docker compose run --rm dev bunx lefthook install`. CI is the full check; `bun run verify` runs the same steps locally (format, lint, typecheck, test, knip, jscpd, depcruise and build, then `cargo fmt`, `cargo clippy` and `cargo test` against the Linux build of the crate), so run it before pushing a large change:
 
 ```bash
 docker compose run --rm dev bun run verify
