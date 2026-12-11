@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/Jubstaaa/iconstate/compare/v0.2.0...v0.3.0) (2026-12-11)
+
+
+### New
+
+* run local development in Docker ([#93](https://github.com/Jubstaaa/iconstate/issues/93)) ([4cbe48f](https://github.com/Jubstaaa/iconstate/commit/4cbe48f9394135a0a9937c1d9054e1f9b4169d1f))
+
+
+### Fixed
+
+* add a CSP, gate releases on CI and narrow the window permissions ([#103](https://github.com/Jubstaaa/iconstate/issues/103)) ([a395989](https://github.com/Jubstaaa/iconstate/commit/a3959899ececbd411eafa1bb72f7721d6cdae28e))
+
 ## [0.2.0](https://github.com/Jubstaaa/iconstate/compare/v0.1.5...v0.2.0) (2026-12-07)
 
 
