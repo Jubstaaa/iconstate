@@ -21,7 +21,20 @@
             }
         ],
         "security": {
-            "csp": null,
+            "csp": {
+                "default-src": "'self'",
+                "connect-src": "ipc: http://ipc.localhost",
+                "script-src": "'self'",
+                "style-src": "'self' 'unsafe-inline'",
+                "img-src": "'self' data: asset: http://asset.localhost",
+                "font-src": "'self'",
+                "object-src": "'none'",
+                "base-uri": "'none'",
+                "form-action": "'none'",
+                "frame-ancestors": "'none'"
+            },
+            "devCsp": null,
+            "dangerousDisableAssetCspModification": ["style-src"],
             "assetProtocol": {
                 "enable": true,
                 "scope": ["$HOME/.iconstate/icons/**"]
