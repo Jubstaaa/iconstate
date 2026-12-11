@@ -4,9 +4,17 @@ on:
   push:
     tags: ['v*']
 
+permissions: {}
+
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
   release:
     name: release
+    needs: ci
     runs-on: macos-26
     timeout-minutes: 45
     permissions:

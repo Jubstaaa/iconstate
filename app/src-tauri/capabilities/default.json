@@ -1,16 +1,19 @@
 {
     "$schema": "../gen/schemas/desktop-schema.json",
     "identifier": "default",
-    "description": "Capability for the main window",
+    "description": "Only what the renderer calls: progress and error-report events, the window title and width, and checking for, installing and restarting into an update",
     "windows": ["main"],
     "permissions": [
-        "core:default",
-        "opener:default",
+        "core:event:allow-listen",
+        "core:event:allow-unlisten",
         "core:window:allow-set-title",
         "core:window:allow-set-size",
-        "updater:default",
-        "core:app:allow-version",
-        "process:default",
+        "core:window:allow-outer-size",
+        "core:window:allow-scale-factor",
+        "core:window:allow-current-monitor",
+        "updater:allow-check",
+        "updater:allow-download-and-install",
+        "process:allow-restart",
         "sentry:default"
     ]
 }
