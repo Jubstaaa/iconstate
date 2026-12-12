@@ -60,7 +60,7 @@ export function useLayout(guard: Guard, serial: string | undefined) {
 
     const undoWrite = useCallback(() => {
         guard(async () => {
-            await restoreBackup(undefined, serial)
+            await restoreBackup(serial)
             await read(serial)
         })
     }, [guard, read, serial])

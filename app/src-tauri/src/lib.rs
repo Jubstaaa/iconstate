@@ -161,15 +161,8 @@ async fn apply_layout(
 }
 
 #[tauri::command]
-async fn restore_backup(
-    app: AppHandle,
-    serial: Option<String>,
-    file: Option<String>,
-) -> Answer<serde_json::Value> {
-    let restored = write::restore(serial.as_deref(), file.map(PathBuf::from), |event| {
-        say(&app, event)
-    })
-    .await?;
+async fn restore_backup(app: AppHandle, serial: Option<String>) -> Answer<serde_json::Value> {
+    let restored = write::restore(serial.as_deref(), None, |event| say(&app, event)).await?;
     Ok(restored.settled)
 }
 
