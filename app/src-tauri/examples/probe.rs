@@ -25,16 +25,16 @@ async fn main() {
         "write-roundtrip" => {
             let (_, before, _) = iconstate_lib::device::icon_state(None).await.expect("read");
             let backup = std::env::args().nth(2).expect("give a backup path");
-            std::fs::write(&backup, serde_json::to_string_pretty(&before).unwrap())
+            std::fs::write(&backup, serde_json::to_string_pretty(&before.view).unwrap())
                 .expect("backup");
             eprintln!("backed up to {backup}");
 
-            let (_, settled) = iconstate_lib::device::write_icon_state(None, &before)
+            let (_, settled) = iconstate_lib::device::write_icon_state(None, &before.raw)
                 .await
                 .expect("write");
             eprintln!("wrote it back");
 
-            println!("{}", serde_json::to_string_pretty(&settled).unwrap());
+            println!("{}", serde_json::to_string_pretty(&settled.view).unwrap());
         }
         "format" => {
             let format = std::env::args().nth(2);
@@ -44,7 +44,8 @@ async fn main() {
             println!("{}", serde_json::to_string(&state).unwrap());
         }
         "gap-test" => {
-            let (_, mut state, _) = iconstate_lib::device::icon_state(None).await.expect("read");
+            let (_, state, _) = iconstate_lib::device::icon_state(None).await.expect("read");
+            let mut state = state.view;
             let pages = state.as_array_mut().expect("pages");
             let last = pages.last_mut().expect("a page");
             let icons = last.as_array_mut().expect("icons");
@@ -54,6 +55,7 @@ async fn main() {
                 serde_json::to_string(last).unwrap()
             );
 
+            let state = plist::to_value(&state).expect("a plist layout");
             iconstate_lib::device::write_icon_state(None, &state)
                 .await
                 .expect("write");
@@ -65,6 +67,7 @@ async fn main() {
         }
         "rows-test" => {
             let (_, state, metrics) = iconstate_lib::device::icon_state(None).await.expect("read");
+            let state = state.view;
             let columns = metrics["homeScreenIconColumns"].as_f64().unwrap_or(4.0) as usize;
             let rows_per_page = metrics["homeScreenIconRows"].as_f64().unwrap_or(6.0) as usize;
 
@@ -102,6 +105,7 @@ async fn main() {
             eprintln!("writing {} pages as rows", shaped.as_array().unwrap().len());
 
             let format = std::env::args().nth(2).unwrap_or_else(|| "1".into());
+            let shaped = plist::to_value(&shaped).expect("a plist layout");
             match iconstate_lib::device::write_icon_state_as(None, &shaped, Some(&format)).await {
                 Ok(_) => eprintln!("write accepted"),
                 Err(error) => eprintln!("write refused: {error}"),
@@ -113,7 +117,8 @@ async fn main() {
             println!("{}", serde_json::to_string(&back).unwrap());
         }
         "blank-shapes" => {
-            let (_, mut state, _) = iconstate_lib::device::icon_state(None).await.expect("read");
+            let (_, state, _) = iconstate_lib::device::icon_state(None).await.expect("read");
+            let mut state = state.view;
             let pages = state.as_array_mut().expect("pages");
 
             let empty_dict = serde_json::json!({});
@@ -126,6 +131,7 @@ async fn main() {
                 page.as_array_mut().unwrap().insert(0, empty_icon);
             }
 
+            let state = plist::to_value(&state).expect("a plist layout");
             match iconstate_lib::device::write_icon_state(None, &state).await {
                 Ok(_) => eprintln!("write accepted"),
                 Err(error) => eprintln!("write refused: {error}"),
@@ -142,7 +148,7 @@ async fn main() {
                 .expect("state");
             eprintln!("{}", serde_json::to_string(&about).unwrap());
             eprintln!("{}", serde_json::to_string(&metrics).unwrap());
-            println!("{}", serde_json::to_string_pretty(&state).unwrap());
+            println!("{}", serde_json::to_string_pretty(&state.view).unwrap());
         }
     }
 }

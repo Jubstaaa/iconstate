@@ -109,6 +109,7 @@ async fn dispatch(cli: &Cli) -> Outcome {
 
 async fn snapshot(serial: Option<&str>, output: Option<&PathBuf>) -> Outcome {
     let (about, state, _) = device::icon_state(serial).await?;
+    let state = state.view;
     let Some(output) = output else {
         return Ok((state, 0));
     };
@@ -124,7 +125,11 @@ async fn snapshot(serial: Option<&str>, output: Option<&PathBuf>) -> Outcome {
 async fn check(serial: Option<&str>, file: &str) -> Outcome {
     let layout = read_json(file)?;
     let (_, current, metrics) = device::icon_state(serial).await?;
-    let report = plan::check(&layout, &current, &plan::Limits::from_metrics(&metrics));
+    let report = plan::check(
+        &layout,
+        &current.view,
+        &plan::Limits::from_metrics(&metrics),
+    );
     let code = if report.ok { 0 } else { REFUSED };
     Ok((json!(report), code))
 }
@@ -133,7 +138,11 @@ async fn apply(serial: Option<&str>, file: &str) -> Outcome {
     let layout = read_json(file)?;
     let (about, current, metrics) = device::icon_state(serial).await?;
 
-    let report = plan::check(&layout, &current, &plan::Limits::from_metrics(&metrics));
+    let report = plan::check(
+        &layout,
+        &current.view,
+        &plan::Limits::from_metrics(&metrics),
+    );
     if !report.ok {
         return Ok((json!({ "applied": false, "report": report }), REFUSED));
     }
