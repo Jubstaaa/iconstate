@@ -26,59 +26,17 @@ jobs:
   release:
     name: release
     needs: ci
-    runs-on: macos-26
-    timeout-minutes: 45
     permissions:
       contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: app/package.json
-          no-cache: true
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
-      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
-        with:
-          toolchain: stable
-      - run: bun install --frozen-lockfile
-        working-directory: app
-      - name: Find the draft release-please opened for this tag
-        id: draft
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for _ in $(seq 10); do
-            id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\" and .draft) | .id")
-            [ -n "$id" ] && break
-            sleep 6
-          done
-          [ -n "$id" ] || { echo "::error::no draft release for $GITHUB_REF_NAME"; exit 1; }
-          echo "id=$id" >> "$GITHUB_OUTPUT"
-      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
-        with:
-          projectPath: app
-          releaseId: ${{ steps.draft.outputs.id }}
-          includeUpdaterJson: true
-          args: --bundles app,dmg
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GLITCHTIP_DSN: ${{ vars.GLITCHTIP_DSN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-      - name: Check the bundle
-        run: ./scripts/verify-bundle.sh
-      - name: Publish the release with the install notes above the changes
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_ID: ${{ steps.draft.outputs.id }}
-        run: |
-          changes=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq .body)
-          { cat .github/release-notes.md; echo; echo "$changes"; } > "$RUNNER_TEMP/notes.md"
-          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
-            -f "name=IconState $GITHUB_REF_NAME" -F "body=@$RUNNER_TEMP/notes.md" \
-            -F draft=false -f make_latest=true > /dev/null
+    uses: Jubstaaa/deploy-actions/.github/workflows/tauri-release.yml@686bcaebd000a1a7dc882445e9b6ad0725b5186f # v8.0.0
+    with:
+      app-name: IconState
+      runs-on: macos-26
+      args: --bundles app,dmg
+      notes-file: .github/release-notes.md
+      after-build: ./scripts/verify-bundle.sh
+      env: GLITCHTIP_DSN=${{ vars.GLITCHTIP_DSN }}
+      timeout-minutes: 45
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
