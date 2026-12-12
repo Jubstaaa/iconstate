@@ -1,6 +1,3 @@
-//! The two ways a layout reaches the phone, shared by the window and the command
-//! line so both back up, write and check the same way.
-
 use std::path::PathBuf;
 
 use serde_json::{json, Value};
@@ -20,9 +17,6 @@ pub struct Restored {
     pub settled: Value,
 }
 
-/// SpringBoard answers a write with nothing, so the only proof it took is the
-/// layout read back afterwards. If an app went missing on the way, what was
-/// there before goes straight back on.
 pub async fn apply(
     serial: Option<&str>,
     current: &Value,
@@ -55,7 +49,6 @@ pub async fn apply(
     ))
 }
 
-/// Restores are backed up too, so a mistaken one can itself be undone.
 pub async fn restore(
     serial: Option<&str>,
     file: Option<PathBuf>,

@@ -1,5 +1,3 @@
-//! Every write is preceded by a copy of what was there.
-
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -35,7 +33,6 @@ fn slug(serial: Option<&str>) -> String {
 const STAMP: &[BorrowedFormatItem<'static>] =
     format_description!("[year][month][day]T[hour][minute][second]Z");
 
-/// UTC, seconds, sortable — the file name is also the ordering.
 fn stamp_of(at: OffsetDateTime) -> String {
     at.format(STAMP)
         .unwrap_or_else(|_| at.unix_timestamp().to_string())
@@ -77,22 +74,12 @@ pub fn history() -> Vec<PathBuf> {
         })
         .collect();
 
-    // By the time each was written, not by name: a backup saved or renamed by
-    // hand has no timestamp in front and would otherwise sort first.
     found.sort_by_key(|path| {
         std::cmp::Reverse(path.metadata().and_then(|meta| meta.modified()).ok())
     });
     found
 }
 
-/**
- * The layout to undo back to.
- *
- * Restores are backed up too, so a mistaken undo is itself recoverable, but they
- * must not become the next undo target — otherwise pressing undo twice puts the
- * change back. Anything that is not a restore counts, which also covers backups
- * written before the name carried a kind.
- */
 pub fn latest() -> Option<PathBuf> {
     history()
         .into_iter()

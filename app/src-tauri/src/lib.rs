@@ -19,8 +19,6 @@ const PROGRESS_EVENT: &str = "iconstate://progress";
 
 type Answer<T> = Result<T, String>;
 
-/// Progress is narrated to the window as it happens; the return value is only
-/// ever the finished thing.
 fn say(app: &AppHandle, event: serde_json::Value) {
     let _ = app.emit(PROGRESS_EVENT, event);
 }
@@ -81,8 +79,6 @@ async fn fetch_icons(
     serial: Option<String>,
     keys: Option<Vec<String>>,
 ) -> Answer<std::collections::BTreeMap<String, String>> {
-    // The window usually knows which icons it wants; reading the layout again
-    // just to work them out would cost another trip to the phone.
     let wanted = match keys {
         Some(keys) => keys,
         None => {

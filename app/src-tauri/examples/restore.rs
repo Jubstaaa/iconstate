@@ -1,5 +1,3 @@
-//! Write a saved icon state back to the phone.
-
 #[tokio::main]
 async fn main() {
     let path = std::env::args().nth(1).expect("give a state file");

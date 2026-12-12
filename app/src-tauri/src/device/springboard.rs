@@ -1,5 +1,3 @@
-//! The SpringBoard conversation: framing, reading and writing the icon state.
-
 use base64::Engine as _;
 use idevice::services::springboardservices::SpringBoardServicesClient;
 
@@ -8,7 +6,6 @@ use super::Result;
 
 const FORMAT_VERSION: &str = "2";
 
-/// SpringBoard answers in plist types; everything above this module sees JSON.
 pub(super) fn to_json(value: &plist::Value) -> serde_json::Value {
     match value {
         plist::Value::String(text) => serde_json::Value::String(text.clone()),
@@ -63,10 +60,6 @@ pub(super) fn command(name: &str) -> plist::Dictionary {
     request
 }
 
-/// SpringBoard frames every message with a big-endian length. The crate wraps
-/// this in private methods, so the framing is done here against its public raw
-/// socket — which also keeps the commands we send in one place, rather than
-/// spread between our code and the crate's.
 async fn tell(
     client: &mut SpringBoardServicesClient,
     request: plist::Dictionary,
@@ -130,7 +123,6 @@ async fn read_state(client: &mut SpringBoardServicesClient) -> Result<serde_json
     read_state_as(client, Some(FORMAT_VERSION)).await
 }
 
-/// Ask SpringBoard for a specific icon state format, to see what each one says.
 pub async fn icon_state_as(
     serial: Option<&str>,
     format: Option<&str>,
@@ -149,7 +141,6 @@ async fn read_metrics(client: &mut SpringBoardServicesClient) -> Result<serde_js
     Ok(to_json(&metrics))
 }
 
-/// The layout alone; the window asks for the grid separately and in parallel.
 pub async fn layout(serial: Option<&str>) -> Result<(DeviceInfo, serde_json::Value)> {
     let provider = provider(serial).await?;
     let about = info(&provider).await?;
@@ -157,7 +148,6 @@ pub async fn layout(serial: Option<&str>) -> Result<(DeviceInfo, serde_json::Val
     Ok((about, state))
 }
 
-/// The layout and the device's own grid, over one connection.
 pub async fn icon_state(
     serial: Option<&str>,
 ) -> Result<(DeviceInfo, serde_json::Value, serde_json::Value)> {
@@ -176,10 +166,6 @@ pub async fn metrics(serial: Option<&str>) -> Result<serde_json::Value> {
     read_metrics(&mut client).await
 }
 
-/// Send a layout and read back what SpringBoard actually settled on.
-///
-/// setIconState answers nothing and the socket is spent once it lands, so the
-/// read back has to happen over a connection of its own.
 pub async fn write_icon_state(
     serial: Option<&str>,
     state: &serde_json::Value,

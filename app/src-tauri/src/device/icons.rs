@@ -1,5 +1,3 @@
-//! The icon cache: what is fetched from the phone and where it is kept.
-
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -7,14 +5,11 @@ use super::connection::{provider, springboard};
 use super::springboard::{ask, command};
 use super::Result;
 
-/// Where an app's icon is cached. Keys arrive from the window, so one that is
-/// not a plain file name — and could write outside the cache — gets no file.
 fn icon_file(directory: &Path, key: &str) -> Option<PathBuf> {
     let plain = !key.is_empty() && !key.contains(['/', '\\', '\0']);
     plain.then(|| directory.join(format!("{key}.png")))
 }
 
-/// Pull each app's icon into the cache directory, skipping what is already there.
 pub async fn icons(
     serial: Option<&str>,
     wanted: &[String],
