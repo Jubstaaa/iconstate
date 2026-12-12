@@ -13,11 +13,22 @@ use std::path::PathBuf;
 
 use serde_json::json;
 use tauri::menu::{CheckMenuItem, Menu, MenuItemKind, HELP_SUBMENU_ID};
-use tauri::{AppHandle, Emitter, Runtime};
+use tauri::{AppHandle, Emitter, Runtime, State};
 
 const PROGRESS_EVENT: &str = "iconstate://progress";
 
 type Answer<T> = Result<T, String>;
+
+#[derive(Default)]
+struct Writer(tokio::sync::Mutex<()>);
+
+impl Writer {
+    fn claim(&self) -> Answer<tokio::sync::MutexGuard<'_, ()>> {
+        self.0.try_lock().map_err(|_| {
+            "another write to the iPhone is still running; wait for it to finish".into()
+        })
+    }
+}
 
 fn say(app: &AppHandle, event: serde_json::Value) {
     let _ = app.emit(PROGRESS_EVENT, event);
@@ -150,9 +161,11 @@ async fn lookup_genres(
 #[tauri::command]
 async fn apply_layout(
     app: AppHandle,
+    writer: State<'_, Writer>,
     serial: Option<String>,
     plan: serde_json::Value,
 ) -> Answer<serde_json::Value> {
+    let _writing = writer.claim()?;
     let (_, current, metrics) = device::icon_state(serial.as_deref()).await?;
     plan::ensure_valid(&plan, &current.view, &plan::Limits::from_metrics(&metrics))?;
     let applied =
@@ -161,7 +174,12 @@ async fn apply_layout(
 }
 
 #[tauri::command]
-async fn restore_backup(app: AppHandle, serial: Option<String>) -> Answer<serde_json::Value> {
+async fn restore_backup(
+    app: AppHandle,
+    writer: State<'_, Writer>,
+    serial: Option<String>,
+) -> Answer<serde_json::Value> {
+    let _writing = writer.claim()?;
     let restored = write::restore(serial.as_deref(), None, |event| say(&app, event)).await?;
     Ok(restored.settled)
 }
@@ -204,6 +222,7 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .manage(Writer::default())
         .menu(move |app| error_reports_menu(app, settings.send_error_reports))
         .on_menu_event(|app, event| {
             if event.id() == reporting::MENU_ID {
@@ -233,4 +252,18 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Writer;
+
+    #[test]
+    fn a_second_write_is_refused_until_the_first_ends() {
+        let writer = Writer::default();
+        let first = writer.claim().expect("the first write runs");
+        assert!(writer.claim().unwrap_err().contains("still running"));
+        drop(first);
+        assert!(writer.claim().is_ok());
+    }
 }

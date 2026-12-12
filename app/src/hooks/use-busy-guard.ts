@@ -10,6 +10,7 @@ export function useBusyGuard() {
     const working = useRef(false)
 
     const guard = useCallback<Guard>(work => {
+        if (working.current) return
         setBusy(true)
         working.current = true
         work()
