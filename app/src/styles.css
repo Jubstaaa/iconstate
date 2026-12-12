@@ -51,7 +51,6 @@
         overflow: hidden;
     }
 
-    /* Nothing here is a document, and a stray highlight reads as a web page. */
     * {
         -webkit-user-select: none;
         user-select: none;
