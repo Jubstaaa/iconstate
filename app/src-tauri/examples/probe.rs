@@ -1,6 +1,3 @@
-//! Read the phone through the Rust device layer and print what it says. This is
-//! how the format findings in the README were measured; it needs a phone.
-
 #[tokio::main]
 async fn main() {
     let what = std::env::args().nth(1).unwrap_or_else(|| "state".into());
@@ -47,9 +44,6 @@ async fn main() {
             println!("{}", serde_json::to_string(&state).unwrap());
         }
         "gap-test" => {
-            // Read in the format we normally use, push the last page's icons one
-            // cell to the right with a false, write it, then read back in the
-            // row format to see whether the gap survived.
             let (_, mut state, _) = iconstate_lib::device::icon_state(None).await.expect("read");
             let pages = state.as_array_mut().expect("pages");
             let last = pages.last_mut().expect("a page");
@@ -70,8 +64,6 @@ async fn main() {
             println!("{}", serde_json::to_string(&rows).unwrap());
         }
         "rows-test" => {
-            // Lay the flat layout out as rows, leave the last page's icon one
-            // cell in, and write it back in the row format.
             let (_, state, metrics) = iconstate_lib::device::icon_state(None).await.expect("read");
             let columns = metrics["homeScreenIconColumns"].as_f64().unwrap_or(4.0) as usize;
             let rows_per_page = metrics["homeScreenIconRows"].as_f64().unwrap_or(6.0) as usize;
@@ -80,7 +72,6 @@ async fn main() {
             for (index, page) in state.as_array().expect("pages").iter().enumerate() {
                 let mut icons: Vec<serde_json::Value> = page.as_array().expect("icons").clone();
 
-                // The dock is one row and takes no gaps.
                 if index == 0 {
                     out.push(serde_json::Value::Array(vec![serde_json::Value::Array(
                         icons,
@@ -88,7 +79,6 @@ async fn main() {
                     continue;
                 }
 
-                // Push the last page's icons one cell along, to see if a gap sticks.
                 if index == state.as_array().unwrap().len() - 1 {
                     icons.insert(0, serde_json::Value::Bool(false));
                 }
@@ -123,9 +113,6 @@ async fn main() {
             println!("{}", serde_json::to_string(&back).unwrap());
         }
         "blank-shapes" => {
-            // Try two other ways of saying "nothing here": an empty dictionary,
-            // and an icon record with empty identifiers. One page each, so the
-            // phone shows which (if either) took.
             let (_, mut state, _) = iconstate_lib::device::icon_state(None).await.expect("read");
             let pages = state.as_array_mut().expect("pages");
 
