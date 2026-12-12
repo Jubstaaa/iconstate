@@ -1,6 +1,3 @@
-//! The same binary without the window: every command prints JSON, so a script or
-//! an agent can drive the phone through the device layer the app uses.
-
 use std::path::PathBuf;
 
 use clap::{Parser, Subcommand};
@@ -13,20 +10,17 @@ const REFUSED: i32 = 2;
 
 type Outcome = Result<(Value, i32), String>;
 
-/// Finder used to launch apps with a `-psn_` argument; anything else is a command.
 pub fn wanted(args: &[String]) -> bool {
     args.first()
         .is_some_and(|first| !first.starts_with("-psn_"))
 }
 
-/// Drives the iPhone home screen without the window: every command prints JSON.
 #[derive(Debug, Parser)]
 #[command(
     name = "iconstate",
     after_help = "Run without a command to open the app. Exit status: 0 done, 1 failed, 2 refused."
 )]
 struct Cli {
-    /// Which iPhone to use (the first one found by default)
     #[arg(long, global = true, value_name = "UDID")]
     device: Option<String>,
 
@@ -36,29 +30,23 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Command {
-    /// List connected iPhones
     Devices,
-    /// Save the current layout (stdout without --output)
     Snapshot {
         #[arg(short, long, value_name = "FILE")]
         output: Option<PathBuf>,
     },
-    /// Validate a layout file against the phone
     Check {
         #[arg(value_name = "PLAN")]
         plan: String,
     },
-    /// Back up, write, read back; rolls back if an app goes missing
     Apply {
         #[arg(value_name = "PLAN")]
         plan: String,
     },
-    /// Write a backup back (the last one before a write by default)
     Restore {
         #[arg(value_name = "BACKUP")]
         backup: Option<PathBuf>,
     },
-    /// List saved backups, newest first
     Backups,
 }
 
@@ -169,7 +157,6 @@ async fn restore(serial: Option<&str>, file: Option<PathBuf>) -> Outcome {
     ))
 }
 
-/// Progress is for the window; the command line prints only the outcome.
 fn quiet(_: Value) {}
 
 #[cfg(test)]

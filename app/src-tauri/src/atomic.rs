@@ -1,11 +1,6 @@
-//! Replacing a file without ever leaving it half written.
-
 use std::io::Write;
 use std::path::Path;
 
-/// Writes `body` to a temporary file beside `path`, then renames it over `path`.
-/// A crash or a full disk leaves the old file untouched. `permissions`, when
-/// given, are applied to the new file; otherwise it is private to this user.
 pub fn write(
     path: &Path,
     body: &[u8],

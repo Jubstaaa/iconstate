@@ -1,6 +1,3 @@
-//! The rule table built from someone's own home screen. It never ships with the
-//! app and never leaves this machine.
-
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -10,9 +7,6 @@ use crate::paths;
 
 pub type Result<T> = std::result::Result<T, String>;
 
-/// What `app/src/lib/rules.ts` calls `UserRules`. The file is read into this
-/// shape, so a damaged one is reported instead of reaching the window as
-/// something that only looks like rules.
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UserRules {

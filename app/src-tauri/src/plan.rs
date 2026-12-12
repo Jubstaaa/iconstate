@@ -1,9 +1,3 @@
-//! What the command line checks before it lets a layout near the phone.
-//!
-//! The window and the command line both go through this one validator: the
-//! window's `apply_layout` command checks the plan here before anything reaches
-//! the phone, so there is no second copy of the rules in TypeScript.
-
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
@@ -18,9 +12,6 @@ pub struct Limits {
 }
 
 impl Limits {
-    /// The grid SpringBoard reports, with fallbacks for what it leaves out.
-    /// `reference/fixtures/grid-limits.vectors.json` pins the numbers for both
-    /// this and `app/src/lib/limits.ts`, which derives the same counts for drawing.
     pub fn from_metrics(metrics: &Value) -> Self {
         let pick = |key: &str, fallback: usize| {
             metrics
@@ -54,7 +45,6 @@ fn is_folder(item: &Value) -> bool {
     item.get("iconLists").is_some()
 }
 
-/// Bundle identifier first; a few system icons only carry a display identifier.
 fn key_of(app: &Value) -> Option<&str> {
     app.get("bundleIdentifier")
         .or_else(|| app.get("displayIdentifier"))
@@ -78,7 +68,6 @@ fn folder_pages(folder: &Value) -> impl Iterator<Item = &Vec<Value>> {
         .filter_map(Value::as_array)
 }
 
-/// Every app in the layout, in order, folders opened up.
 pub fn keys(state: &Value) -> Vec<String> {
     let mut found = Vec::new();
     for item in pages_of(state).flatten() {
@@ -93,14 +82,11 @@ pub fn keys(state: &Value) -> Vec<String> {
     found
 }
 
-/// Whether every app that was written is still on the home screen. More is fine:
-/// iOS puts apps that only lived in the App Library back on a new page.
 pub fn keeps_every_app(written: &Value, settled: &Value) -> bool {
     let settled: BTreeSet<String> = keys(settled).into_iter().collect();
     keys(written).iter().all(|key| settled.contains(key))
 }
 
-/// A plan passes when it places every installed app exactly once and fits the grid.
 pub fn check(plan: &Value, inventory: &Value, limits: &Limits) -> Report {
     let mut report = Report::default();
     if !plan.is_array() {
@@ -116,9 +102,6 @@ pub fn check(plan: &Value, inventory: &Value, limits: &Limits) -> Report {
     report
 }
 
-/// The window's way in: a plan that fails the check never reaches the phone.
-/// The command line reports the same check as JSON instead, so it calls
-/// `check` itself.
 pub fn ensure_valid(plan: &Value, inventory: &Value, limits: &Limits) -> Result<(), String> {
     let report = check(plan, inventory, limits);
     if report.ok {

@@ -1,5 +1,3 @@
-//! Finding the phone and opening the services on it.
-
 use idevice::provider::UsbmuxdProvider;
 use idevice::services::lockdown::LockdownClient;
 use idevice::services::springboardservices::SpringBoardServicesClient;

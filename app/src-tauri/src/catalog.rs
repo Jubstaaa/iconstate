@@ -1,10 +1,3 @@
-//! Bundle identifier to App Store genre lookup.
-//!
-//! Separate from the device layer because it touches the network. No account, no
-//! key, no rate-limit headers to manage — just the public iTunes lookup endpoint,
-//! with answers cached on disk so a bundle identifier is only ever asked about
-//! once.
-
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -37,8 +30,6 @@ fn store(path: &Path, catalog: &Genres) {
     }
 }
 
-/// The genres in a lookup answer. `None` when the answer is not a lookup result
-/// at all, which is a failure to ask rather than an app the store does not know.
 fn genres_in(payload: &serde_json::Value) -> Option<Vec<String>> {
     let results = payload.get("results")?.as_array()?;
     Some(
@@ -56,8 +47,6 @@ fn genres_in(payload: &serde_json::Value) -> Option<Vec<String>> {
     )
 }
 
-/// `None` when the store could not be asked: offline, rate limited, or an answer
-/// that is not JSON.
 async fn ask(client: &reqwest::Client, bundle_id: &str, country: &str) -> Option<Vec<String>> {
     let response = client
         .get(ENDPOINT)
@@ -72,13 +61,6 @@ async fn ask(client: &reqwest::Client, bundle_id: &str, country: &str) -> Option
     genres_in(&payload)
 }
 
-/**
- * Resolve genres for each bundle identifier, asking the store only about the
- * ones the cache has never seen. An app the store has never heard of —
- * sideloaded, enterprise, pulled — is cached as an empty list so it is not asked
- * about again. A lookup that failed is not cached at all, so the next sort asks
- * again instead of filing the app as unknown for good.
- */
 pub async fn lookup(
     bundle_ids: &[String],
     country: &str,
