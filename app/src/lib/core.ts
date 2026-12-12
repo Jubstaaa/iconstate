@@ -48,8 +48,8 @@ export const lookupGenres = (bundleIds: string[], country?: string) =>
 export const applyLayout = (plan: IconState, serial?: string) =>
     invoke<IconState>('apply_layout', { plan, serial })
 
-export const restoreBackup = (file?: string, serial?: string) =>
-    invoke<IconState>('restore_backup', { file, serial })
+export const restoreBackup = (serial?: string) =>
+    invoke<IconState>('restore_backup', { serial })
 
 export const fetchIcons = async (
     keys?: string[],

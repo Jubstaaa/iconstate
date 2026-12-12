@@ -68,18 +68,24 @@ fn folder_pages(folder: &Value) -> impl Iterator<Item = &Vec<Value>> {
         .filter_map(Value::as_array)
 }
 
-pub fn keys(state: &Value) -> Vec<String> {
+fn apps(state: &Value) -> Vec<&Value> {
     let mut found = Vec::new();
     for item in pages_of(state).flatten() {
         if is_folder(item) {
-            for app in folder_pages(item).flatten() {
-                found.extend(key_of(app).map(str::to_owned));
-            }
+            found.extend(folder_pages(item).flatten());
         } else {
-            found.extend(key_of(item).map(str::to_owned));
+            found.push(item);
         }
     }
     found
+}
+
+pub fn keys(state: &Value) -> Vec<String> {
+    apps(state)
+        .into_iter()
+        .filter_map(key_of)
+        .map(str::to_owned)
+        .collect()
 }
 
 pub fn keeps_every_app(written: &Value, settled: &Value) -> bool {
@@ -111,6 +117,52 @@ pub fn ensure_valid(plan: &Value, inventory: &Value, limits: &Limits) -> Result<
         "the layout was not written: {}. Read from iPhone again and retry.",
         report.issues.join("; ")
     ))
+}
+
+pub fn restorable(backup: &Value, inventory: &Value, limits: &Limits) -> Result<Value, String> {
+    if !backup.is_array() {
+        return Err("the backup is not a list of pages".into());
+    }
+
+    let mut report = Report::default();
+    check_placement(&mut report, backup, inventory);
+
+    let mut problems = Vec::new();
+    if !report.unknown.is_empty() {
+        problems.push(format!(
+            "it holds apps the phone does not have: {}",
+            report.unknown.join(", ")
+        ));
+    }
+    if !report.duplicated.is_empty() {
+        problems.push(format!(
+            "it places apps more than once: {}",
+            report.duplicated.join(", ")
+        ));
+    }
+    if !problems.is_empty() {
+        return Err(format!(
+            "the backup was not restored: {}",
+            problems.join("; ")
+        ));
+    }
+
+    let missing: BTreeSet<&str> = report.missing.iter().map(String::as_str).collect();
+    let added: Vec<Value> = apps(inventory)
+        .into_iter()
+        .filter(|app| key_of(app).is_some_and(|key| missing.contains(key)))
+        .cloned()
+        .collect();
+
+    let mut layout = backup.clone();
+    if let Some(pages) = layout.as_array_mut() {
+        pages.extend(
+            added
+                .chunks(limits.page.max(1))
+                .map(|chunk| Value::Array(chunk.to_vec())),
+        );
+    }
+    Ok(layout)
 }
 
 fn check_placement(report: &mut Report, plan: &Value, inventory: &Value) {
@@ -196,7 +248,7 @@ fn check_folders(report: &mut Report, plan: &Value, limits: &Limits) {
 mod tests {
     use serde_json::{json, Value};
 
-    use super::{check, ensure_valid, keeps_every_app, keys, Limits};
+    use super::{check, ensure_valid, keeps_every_app, keys, restorable, Limits};
 
     fn fixture() -> Value {
         fixture_named("sorted-one-page-a.json")
@@ -298,5 +350,51 @@ mod tests {
             .unwrap_err()
             .contains("c is on the phone but not in the plan"));
         assert!(ensure_valid(&phone, &phone, &limits()).is_ok());
+    }
+
+    #[test]
+    fn a_backup_with_an_app_the_phone_lacks_is_refused() {
+        let phone = json!([[app("a")], [app("b")]]);
+        let refused = restorable(
+            &json!([[app("a")], [app("b"), app("x")]]),
+            &phone,
+            &limits(),
+        );
+        assert!(refused.unwrap_err().contains("does not have: x"));
+    }
+
+    #[test]
+    fn a_backup_that_places_an_app_twice_is_refused() {
+        let phone = json!([[app("a")], [app("b")]]);
+        let refused = restorable(
+            &json!([[app("a")], [app("b"), app("a")]]),
+            &phone,
+            &limits(),
+        );
+        assert!(refused.unwrap_err().contains("more than once: a"));
+    }
+
+    #[test]
+    fn apps_installed_since_the_backup_go_on_new_pages() {
+        let metrics = json!({ "homeScreenIconRows": 1.0, "homeScreenIconColumns": 2.0 });
+        let phone = json!([
+            [app("a")],
+            [app("b"), app("c")],
+            [app("d"), app("e"), app("f")]
+        ]);
+        let backup = json!([[app("a")], [app("b")]]);
+        let layout = restorable(&backup, &phone, &Limits::from_metrics(&metrics)).unwrap();
+        assert_eq!(
+            layout,
+            json!([
+                [app("a")],
+                [app("b")],
+                [app("c"), app("d")],
+                [app("e"), app("f")]
+            ])
+        );
+        assert!(check(&layout, &phone, &Limits::from_metrics(&metrics))
+            .missing
+            .is_empty());
     }
 }
