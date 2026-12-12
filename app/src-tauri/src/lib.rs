@@ -83,7 +83,7 @@ async fn fetch_icons(
         Some(keys) => keys,
         None => {
             let (_, state, _) = device::icon_state(serial.as_deref()).await?;
-            let mut wanted = plan::keys(&state);
+            let mut wanted = plan::keys(&state.view);
             let mut seen = std::collections::HashSet::new();
             wanted.retain(|key| seen.insert(key.clone()));
             wanted
@@ -154,7 +154,7 @@ async fn apply_layout(
     plan: serde_json::Value,
 ) -> Answer<serde_json::Value> {
     let (_, current, metrics) = device::icon_state(serial.as_deref()).await?;
-    plan::ensure_valid(&plan, &current, &plan::Limits::from_metrics(&metrics))?;
+    plan::ensure_valid(&plan, &current.view, &plan::Limits::from_metrics(&metrics))?;
     let applied =
         write::apply(serial.as_deref(), &current, &plan, |event| say(&app, event)).await?;
     Ok(applied.settled)

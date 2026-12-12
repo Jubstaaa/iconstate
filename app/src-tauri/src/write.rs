@@ -19,26 +19,27 @@ pub struct Restored {
 
 pub async fn apply(
     serial: Option<&str>,
-    current: &Value,
+    current: &device::Layout,
     layout: &Value,
     say: impl Fn(Value),
 ) -> Result<Applied> {
-    let saved = backup::save_before_write(current, serial)?;
+    let shaped = device::rebuild(layout, &current.raw)?;
+    let saved = backup::save_before_write(&current.view, serial)?;
     say(json!({ "event": "backed-up", "file": saved.to_string_lossy() }));
 
     say(json!({ "event": "writing" }));
-    let (_, settled) = device::write_icon_state(serial, layout).await?;
-    if plan::keeps_every_app(layout, &settled) {
+    let (_, settled) = device::write_icon_state(serial, &shaped).await?;
+    if plan::keeps_every_app(layout, &settled.view) {
         say(json!({ "event": "written" }));
         return Ok(Applied {
             backup: saved,
-            settled,
+            settled: settled.view,
         });
     }
 
     say(json!({ "event": "rolling-back" }));
-    let (_, restored) = device::write_icon_state(serial, current).await?;
-    let outcome = if plan::keeps_every_app(current, &restored) {
+    let (_, restored) = device::write_icon_state(serial, &current.raw).await?;
+    let outcome = if plan::keeps_every_app(&current.view, &restored.view) {
         "the previous layout is back"
     } else {
         "putting the previous layout back did not take either"
@@ -63,15 +64,16 @@ pub async fn restore(
     let state = backup::read(&from)?;
 
     let (_, current, _) = device::icon_state(serial).await?;
-    let replaced = backup::mark_restore(&current, serial)?;
+    let shaped = device::rebuild(&state, &current.raw)?;
+    let replaced = backup::mark_restore(&current.view, serial)?;
 
     say(json!({ "event": "writing" }));
-    let (_, settled) = device::write_icon_state(serial, &state).await?;
+    let (_, settled) = device::write_icon_state(serial, &shaped).await?;
     say(json!({ "event": "written" }));
 
     Ok(Restored {
         from,
         replaced,
-        settled,
+        settled: settled.view,
     })
 }

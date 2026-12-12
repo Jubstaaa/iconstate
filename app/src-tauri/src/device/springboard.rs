@@ -1,58 +1,10 @@
-use base64::Engine as _;
 use idevice::services::springboardservices::SpringBoardServicesClient;
 
 use super::connection::{info, provider, springboard, DeviceInfo};
+use super::shape::{to_json, Layout};
 use super::Result;
 
 const FORMAT_VERSION: &str = "2";
-
-pub(super) fn to_json(value: &plist::Value) -> serde_json::Value {
-    match value {
-        plist::Value::String(text) => serde_json::Value::String(text.clone()),
-        plist::Value::Boolean(flag) => serde_json::Value::Bool(*flag),
-        plist::Value::Integer(number) => number
-            .as_signed()
-            .map(serde_json::Value::from)
-            .or_else(|| number.as_unsigned().map(serde_json::Value::from))
-            .unwrap_or(serde_json::Value::Null),
-        plist::Value::Real(number) => serde_json::Number::from_f64(*number)
-            .map(serde_json::Value::Number)
-            .unwrap_or(serde_json::Value::Null),
-        plist::Value::Data(bytes) => {
-            serde_json::Value::String(base64::engine::general_purpose::STANDARD.encode(bytes))
-        }
-        plist::Value::Date(date) => serde_json::Value::String(date.to_xml_format()),
-        plist::Value::Uid(uid) => serde_json::Value::from(uid.get()),
-        plist::Value::Array(items) => serde_json::Value::Array(items.iter().map(to_json).collect()),
-        plist::Value::Dictionary(map) => serde_json::Value::Object(
-            map.iter()
-                .map(|(key, item)| (key.clone(), to_json(item)))
-                .collect(),
-        ),
-        _ => serde_json::Value::Null,
-    }
-}
-
-fn to_plist(value: &serde_json::Value) -> plist::Value {
-    match value {
-        serde_json::Value::Bool(flag) => plist::Value::Boolean(*flag),
-        serde_json::Value::String(text) => plist::Value::String(text.clone()),
-        serde_json::Value::Number(number) => number
-            .as_i64()
-            .map(plist::Value::from)
-            .or_else(|| number.as_f64().map(plist::Value::from))
-            .unwrap_or_else(|| plist::Value::Integer(0.into())),
-        serde_json::Value::Array(items) => {
-            plist::Value::Array(items.iter().map(to_plist).collect())
-        }
-        serde_json::Value::Object(map) => plist::Value::Dictionary(
-            map.iter()
-                .map(|(key, item)| (key.clone(), to_plist(item)))
-                .collect(),
-        ),
-        serde_json::Value::Null => plist::Value::String(String::new()),
-    }
-}
 
 pub(super) fn command(name: &str) -> plist::Dictionary {
     let mut request = plist::Dictionary::new();
@@ -110,17 +62,18 @@ pub(super) async fn ask(
 async fn read_state_as(
     client: &mut SpringBoardServicesClient,
     format: Option<&str>,
-) -> Result<serde_json::Value> {
+) -> Result<plist::Value> {
     let mut request = command("getIconState");
     if let Some(format) = format {
         request.insert("formatVersion".into(), plist::Value::String(format.into()));
     }
-    let state = ask(client, request, "the home screen").await?;
-    Ok(to_json(&state))
+    ask(client, request, "the home screen").await
 }
 
-async fn read_state(client: &mut SpringBoardServicesClient) -> Result<serde_json::Value> {
-    read_state_as(client, Some(FORMAT_VERSION)).await
+async fn read_state(client: &mut SpringBoardServicesClient) -> Result<Layout> {
+    read_state_as(client, Some(FORMAT_VERSION))
+        .await
+        .map(Layout::from_raw)
 }
 
 pub async fn icon_state_as(
@@ -128,7 +81,8 @@ pub async fn icon_state_as(
     format: Option<&str>,
 ) -> Result<serde_json::Value> {
     let provider = provider(serial).await?;
-    read_state_as(&mut springboard(&provider).await?, format).await
+    let state = read_state_as(&mut springboard(&provider).await?, format).await?;
+    Ok(to_json(&state))
 }
 
 async fn read_metrics(client: &mut SpringBoardServicesClient) -> Result<serde_json::Value> {
@@ -145,12 +99,10 @@ pub async fn layout(serial: Option<&str>) -> Result<(DeviceInfo, serde_json::Val
     let provider = provider(serial).await?;
     let about = info(&provider).await?;
     let state = read_state(&mut springboard(&provider).await?).await?;
-    Ok((about, state))
+    Ok((about, state.view))
 }
 
-pub async fn icon_state(
-    serial: Option<&str>,
-) -> Result<(DeviceInfo, serde_json::Value, serde_json::Value)> {
+pub async fn icon_state(serial: Option<&str>) -> Result<(DeviceInfo, Layout, serde_json::Value)> {
     let provider = provider(serial).await?;
     let about = info(&provider).await?;
     let mut client = springboard(&provider).await?;
@@ -168,21 +120,21 @@ pub async fn metrics(serial: Option<&str>) -> Result<serde_json::Value> {
 
 pub async fn write_icon_state(
     serial: Option<&str>,
-    state: &serde_json::Value,
-) -> Result<(DeviceInfo, serde_json::Value)> {
+    state: &plist::Value,
+) -> Result<(DeviceInfo, Layout)> {
     write_icon_state_as(serial, state, None).await
 }
 
 pub async fn write_icon_state_as(
     serial: Option<&str>,
-    state: &serde_json::Value,
+    state: &plist::Value,
     format: Option<&str>,
-) -> Result<(DeviceInfo, serde_json::Value)> {
+) -> Result<(DeviceInfo, Layout)> {
     let provider = provider(serial).await?;
     let about = info(&provider).await?;
 
     let mut request = command("setIconState");
-    request.insert("iconState".into(), to_plist(state));
+    request.insert("iconState".into(), state.clone());
     if let Some(format) = format {
         request.insert("formatVersion".into(), plist::Value::String(format.into()));
     }
