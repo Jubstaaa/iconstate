@@ -2,7 +2,7 @@ lefthook: docker compose run --rm -T -v $(git rev-parse --path-format=absolute -
 
 remotes:
     - git_url: https://github.com/Jubstaaa/configs
-      ref: v3.25.0
+      ref: v4.1.1
       configs:
           - lefthook/default.yml
 
@@ -15,5 +15,11 @@ pre-commit:
 
 pre-push:
     jobs:
-        - name: typecheck
+        - name: verify
           root: app/
+        - name: audit
+          root: app/
+        - name: alint
+          skip: true
+        - name: alint-repository
+          run: bunx @asamarts/alint@0.23.0 check -c app/node_modules/@jubstaa/config/alint.yml
