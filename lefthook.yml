@@ -20,4 +20,6 @@ pre-push:
         - name: audit
           root: app/
         - name: alint
+          skip: true
+        - name: alint-repository
           run: bunx @asamarts/alint@0.23.0 check -c app/node_modules/@jubstaa/config/alint.yml
