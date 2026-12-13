@@ -127,7 +127,7 @@ Off unless you turn them on: **Help → Send Error Reports**. The choice is kept
 in `~/.iconstate/settings.json` and applies the next time IconState opens.
 
 When on, a Rust panic or an error in the window sends a report to the
-maintainer's self-hosted [GlitchTip](https://glitchtip.com), through the
+maintainer's [Sentry](https://sentry.io) project in its EU region, through the
 official Sentry SDK and
 [`tauri-plugin-sentry`](https://github.com/getsentry/sentry-tauri). A report
 holds the error, where in the code it happened, and the app, macOS and webview
