@@ -33,10 +33,12 @@ describe('planning', () => {
                 .flat()
                 .map(app => [keyOf(app), folder.displayName] as const)
         )
+
         for (const [key, folder] of placed) {
             const expected = key.startsWith('com.apple.')
                 ? (RULES[key] ?? UNSORTED_FOLDER)
                 : UNSORTED_FOLDER
+
             expect(folder, key).toBe(expected)
         }
 
@@ -78,6 +80,7 @@ describe('planning', () => {
         const unsorted = foldersOf(plan.state).find(
             folder => folder.displayName === UNSORTED_FOLDER
         )
+
         expect(unsorted?.iconLists.flat().map(keyOf)).toContain('com.brand.new')
         expect(placedOnce(plan.state, pool.map(keyOf))).toBe(true)
     })
@@ -94,6 +97,7 @@ describe('planning', () => {
         const games = foldersOf(plan.state).find(
             folder => folder.displayName === 'Games'
         )
+
         expect(games?.iconLists.flat().map(keyOf)).toContain('com.brand.new')
     })
 
@@ -101,8 +105,9 @@ describe('planning', () => {
         const plan = buildPlan(appsOf(load('sorted-two-pages.json')), LIMITS)
 
         for (const folder of foldersOf(plan.state)) {
-            for (const page of folder.iconLists)
+            for (const page of folder.iconLists) {
                 expect(page.length).toBeLessThanOrEqual(9)
+            }
         }
     })
 
@@ -118,6 +123,7 @@ describe('planning', () => {
         const plan = buildPlan(appsOf(current), LIMITS)
 
         const placed = appsOf(plan.state).map(keyOf)
+
         expect(new Set(placed).size).toBe(placed.length)
         expect(placed.length).toBe(new Set(appsOf(current).map(keyOf)).size)
     })

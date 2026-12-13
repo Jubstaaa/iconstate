@@ -11,13 +11,19 @@ export function useDevices(): string | undefined {
     const serial = devices[0]?.serial
 
     useEffect(() => {
-        if (serial) return
+        if (serial) {
+            return
+        }
 
         let watching = true
+
         const look = async () => {
             try {
                 const found = await listDevices()
-                if (watching && found.length) setDevices(found)
+
+                if (watching && found.length) {
+                    setDevices(found)
+                }
             } catch {
                 return
             }
@@ -27,6 +33,7 @@ export function useDevices(): string | undefined {
         const timer = window.setInterval(() => {
             void look()
         }, POLL_MS)
+
         return () => {
             watching = false
             window.clearInterval(timer)

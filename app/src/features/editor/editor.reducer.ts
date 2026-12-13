@@ -42,6 +42,7 @@ export const toLayout = (state: IconState): Layout => {
         )
 
     const [dock = [], ...pages] = state
+
     return { dock: read(dock), pages: pages.length ? pages.map(read) : [[]] }
 }
 
@@ -61,17 +62,25 @@ export const toIconState = (layout: Layout, limits: Limits): IconState => {
         )
 
     const pages = layout.pages.filter(page => page.length > 0)
+
     return [write(layout.dock), ...(pages.length ? pages : [[]]).map(write)]
 }
 
 const findSlot = (layout: Layout, id: string): Slot | undefined => {
     for (const slot of [...layout.dock, ...layout.pages.flat()]) {
-        if (slot.id === id) return slot
+        if (slot.id === id) {
+            return slot
+        }
+
         if (isFolderSlot(slot)) {
             const child = slot.apps.find(app => app.id === id)
-            if (child) return child
+
+            if (child) {
+                return child
+            }
         }
     }
+
     return undefined
 }
 
@@ -80,18 +89,31 @@ const zoneOf = (
     id: string
 ): undefined | { index: number; zone: Zone } => {
     const inDock = layout.dock.findIndex(slot => slot.id === id)
-    if (inDock >= 0) return { index: inDock, zone: { kind: 'dock' } }
+
+    if (inDock >= 0) {
+        return { index: inDock, zone: { kind: 'dock' } }
+    }
 
     for (const [page, slots] of layout.pages.entries()) {
         const at = slots.findIndex(slot => slot.id === id)
-        if (at >= 0) return { index: at, zone: { kind: 'page', page } }
+
+        if (at >= 0) {
+            return { index: at, zone: { kind: 'page', page } }
+        }
+
         for (const slot of slots) {
-            if (!isFolderSlot(slot)) continue
+            if (!isFolderSlot(slot)) {
+                continue
+            }
+
             const child = slot.apps.findIndex(app => app.id === id)
-            if (child >= 0)
+
+            if (child >= 0) {
                 return { index: child, zone: { id: slot.id, kind: 'folder' } }
+            }
         }
     }
+
     return undefined
 }
 
@@ -125,14 +147,16 @@ const place = <T extends { id: string }>(
             : target.position === 'after'
               ? anchor + 1
               : anchor
+
     return [...list.slice(0, at), ...slots, ...list.slice(at)]
 }
 
 const insert = (layout: Layout, target: Target, slots: Slot[]): Layout => {
     const { zone } = target
 
-    if (zone.kind === 'dock')
+    if (zone.kind === 'dock') {
         return { ...layout, dock: place(layout.dock, slots, target) }
+    }
 
     if (zone.kind === 'page') {
         return {
@@ -144,7 +168,10 @@ const insert = (layout: Layout, target: Target, slots: Slot[]): Layout => {
     }
 
     const apps = slots.filter((slot): slot is AppSlot => !isFolderSlot(slot))
-    if (!apps.length) return layout
+
+    if (!apps.length) {
+        return layout
+    }
 
     return {
         ...layout,
@@ -170,24 +197,35 @@ const move = (layout: Layout, ids: string[], target: Target): Layout => {
         .filter(id => id !== target.anchorId)
         .map(id => findSlot(layout, id))
         .filter((slot): slot is Slot => slot !== undefined)
-    if (!moving.length) return layout
 
-    if (target.zone.kind === 'folder' && moving.some(isFolderSlot))
+    if (!moving.length) {
         return layout
+    }
+
+    if (target.zone.kind === 'folder' && moving.some(isFolderSlot)) {
+        return layout
+    }
 
     const emptied = withoutIds(layout, new Set(moving.map(slot => slot.id)))
+
     return prune(insert(emptied, target, moving))
 }
 
 const combine = (layout: Layout, ids: string[], ontoId: string): Layout => {
     const onto = findSlot(layout, ontoId)
     const where = zoneOf(layout, ontoId)
-    if (!onto || !where || ids.includes(ontoId)) return layout
+
+    if (!onto || !where || ids.includes(ontoId)) {
+        return layout
+    }
 
     const moving = ids
         .map(id => findSlot(layout, id))
         .filter((slot): slot is Slot => slot !== undefined)
-    if (!moving.length) return layout
+
+    if (!moving.length) {
+        return layout
+    }
 
     if (moving.some(isFolderSlot)) {
         return move(layout, ids, {
@@ -197,9 +235,13 @@ const combine = (layout: Layout, ids: string[], ontoId: string): Layout => {
         })
     }
 
-    if (isFolderSlot(onto))
+    if (isFolderSlot(onto)) {
         return move(layout, ids, { zone: { id: onto.id, kind: 'folder' } })
-    if (where.zone.kind !== 'page') return layout
+    }
+
+    if (where.zone.kind !== 'page') {
+        return layout
+    }
 
     const members = [onto, ...(moving as AppSlot[])]
     const folder: FolderSlot = {
@@ -211,6 +253,7 @@ const combine = (layout: Layout, ids: string[], ontoId: string): Layout => {
 
     const emptied = withoutIds(layout, new Set([...ids, ontoId]))
     const after = layout.pages[where.zone.page]?.[where.index + 1]?.id
+
     return prune(
         insert(
             emptied,
@@ -224,13 +267,20 @@ const group = (layout: Layout, ids: string[], name: string): Layout => {
     const moving = ids
         .map(id => findSlot(layout, id))
         .filter((slot): slot is Slot => slot !== undefined)
-    if (!moving.length) return layout
+
+    if (!moving.length) {
+        return layout
+    }
 
     const members = moving.flatMap(slot =>
         isFolderSlot(slot) ? slot.apps : [slot]
     )
     const first = moving[0]
-    if (!first) return layout
+
+    if (!first) {
+        return layout
+    }
+
     const where = zoneOf(layout, first.id)
     const page = where?.zone.kind === 'page' ? where.zone.page : 0
     const anchorId =
@@ -245,6 +295,7 @@ const group = (layout: Layout, ids: string[], name: string): Layout => {
         name,
     }
     const emptied = withoutIds(layout, new Set(ids))
+
     return prune(
         insert(
             emptied,
@@ -257,16 +308,19 @@ const group = (layout: Layout, ids: string[], name: string): Layout => {
 const dissolve = (layout: Layout, id: string): Layout => {
     const where = zoneOf(layout, id)
     const folder = findSlot(layout, id)
+
     if (
         !where ||
         !folder ||
         !isFolderSlot(folder) ||
         where.zone.kind !== 'page'
-    )
+    ) {
         return layout
+    }
 
     const after = layout.pages[where.zone.page]?.[where.index + 1]?.id
     const emptied = withoutIds(layout, new Set([id]))
+
     return prune(
         insert(
             emptied,
@@ -277,16 +331,20 @@ const dissolve = (layout: Layout, id: string): Layout => {
 }
 
 const spill = (layout: Layout, limits: Limits): Layout => {
-    if (layout.pages.every(page => page.length <= limits.page)) return layout
+    if (layout.pages.every(page => page.length <= limits.page)) {
+        return layout
+    }
 
     const pages: Slot[][] = []
     let carry: Slot[] = []
 
     for (const page of layout.pages) {
         const full = [...carry, ...page]
+
         pages.push(full.slice(0, limits.page))
         carry = full.slice(limits.page)
     }
+
     while (carry.length) {
         pages.push(carry.slice(0, limits.page))
         carry = carry.slice(limits.page)
@@ -308,7 +366,11 @@ export const initialEditorState: EditorState = {
 
 const redo = (state: EditorState): EditorState => {
     const [next, ...rest] = state.future
-    if (!next) return state
+
+    if (!next) {
+        return state
+    }
+
     return {
         future: rest,
         layout: next,
@@ -318,7 +380,11 @@ const redo = (state: EditorState): EditorState => {
 
 const undo = (state: EditorState): EditorState => {
     const previous = state.past[state.past.length - 1]
-    if (!previous) return state
+
+    if (!previous) {
+        return state
+    }
+
     return {
         future: [state.layout, ...state.future],
         layout: previous,
@@ -327,8 +393,10 @@ const undo = (state: EditorState): EditorState => {
 }
 
 const removePage = (state: EditorState, page: number): EditorState => {
-    if (state.layout.pages.length < 2 || state.layout.pages[page]?.length)
+    if (state.layout.pages.length < 2 || state.layout.pages[page]?.length) {
         return state
+    }
+
     return remember(state, {
         ...state.layout,
         pages: state.layout.pages.filter((_, at) => at !== page),

@@ -35,8 +35,8 @@ export default function HomePage({
 
     return (
         <div
-            className="grid h-full content-start justify-center"
             ref={setNodeRef}
+            className="grid h-full content-start justify-center"
             style={{
                 columnGap: `${screen.gap}px`,
                 gridAutoRows: `${screen.rowStep}px`,
@@ -45,21 +45,21 @@ export default function HomePage({
             }}>
             {slots.map(slot => (
                 <SlotTile
+                    key={slot.id}
                     dimmed={selection.size > 0 && !selection.has(slot.id)}
                     hint={hint?.id === slot.id ? hint.side : undefined}
-                    key={slot.id}
                     limits={limits}
+                    selected={selection.has(slot.id)}
+                    slot={slot}
                     onContextMenu={onContextMenu}
                     onOpen={onOpen}
                     onSelect={onSelect}
-                    selected={selection.has(slot.id)}
-                    slot={slot}
                 />
             ))}
             {Array.from({ length: blanks }, (_, offset) => (
                 <EmptyCell
-                    id={`cell:${page}:${slots.length + offset}`}
                     key={`blank-${offset}`}
+                    id={`cell:${page}:${slots.length + offset}`}
                 />
             ))}
         </div>

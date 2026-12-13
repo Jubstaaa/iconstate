@@ -42,5 +42,6 @@ const NARRATION = new Map<string, (field: Field) => string>([
 
 export const describeProgress = (event: ProgressEvent): string => {
     const field: Field = name => String(event[name])
+
     return NARRATION.get(event.event)?.(field) ?? ''
 }

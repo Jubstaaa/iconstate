@@ -33,6 +33,7 @@ const folderOrder = (
         .filter(name => !order.includes(name) && name !== UNSORTED_FOLDER)
         .sort()
     const tail = assigned.has(UNSORTED_FOLDER) ? [UNSORTED_FOLDER] : []
+
     return [...known, ...extra, ...tail]
 }
 
@@ -58,22 +59,34 @@ export const buildPlan = (
 
     for (const app of apps) {
         const key = keyOf(app)
-        if (docked.has(key)) continue
+
+        if (docked.has(key)) {
+            continue
+        }
 
         let folder = rules[key]
+
         if (folder === undefined) {
             unassigned.push(app)
             folder = UNSORTED_FOLDER
         }
 
         const members = assigned.get(folder)
-        if (members) members.push(app)
-        else assigned.set(folder, [app])
+
+        if (members) {
+            members.push(app)
+        } else {
+            assigned.set(folder, [app])
+        }
     }
 
     const last = rank.size
+
     for (const [name, members] of assigned) {
-        if (name === UNSORTED_FOLDER) continue
+        if (name === UNSORTED_FOLDER) {
+            continue
+        }
+
         members.sort(
             (left, right) =>
                 (rank.get(keyOf(left)) ?? last) -
@@ -107,11 +120,17 @@ export const deriveRules = (state: IconState): UserRules => {
 
     for (const page of state.slice(1)) {
         for (const item of page) {
-            if (!isFolder(item)) continue
-            if (!folderOrder.includes(item.displayName))
+            if (!isFolder(item)) {
+                continue
+            }
+
+            if (!folderOrder.includes(item.displayName)) {
                 folderOrder.push(item.displayName)
-            for (const app of item.iconLists.flat())
+            }
+
+            for (const app of item.iconLists.flat()) {
                 rules[keyOf(app)] = item.displayName
+            }
         }
     }
 

@@ -27,6 +27,7 @@ export default function App() {
         limits: layout.limits,
         setStatus,
     })
+
     useUpdateCheck()
     useErrorReportsNotice()
 
@@ -43,6 +44,7 @@ export default function App() {
     }
 
     let offline = ''
+
     if (!layout.baseline) {
         offline = busy
             ? status || 'Reading your iPhone…'
@@ -58,9 +60,9 @@ export default function App() {
                 icons={layout.icons}
                 limits={layout.limits}
                 offline={offline}
-                onSelectionChange={setSelection}
                 selection={selection}
                 state={layout.state}
+                onSelectionChange={setSelection}
             />
 
             <Toaster

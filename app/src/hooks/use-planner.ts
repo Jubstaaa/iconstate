@@ -51,7 +51,10 @@ export function usePlanner({
     const propose = useCallback(
         (lookUp: boolean) => {
             guard(async () => {
-                if (!baseline) return
+                if (!baseline) {
+                    return
+                }
+
                 const apps = appsOf(baseline)
 
                 const dock = (baseline[0] ?? [])
@@ -69,13 +72,16 @@ export function usePlanner({
                 })
 
                 const wanted = proposed.unassigned.map(keyOf)
+
                 if (!lookUp || !wanted.length) {
                     dispatch({ state: proposed.state, type: 'load' })
+
                     if (wanted.length) {
                         setStatus(
                             `${wanted.length} apps had no rule and went to Unsorted`
                         )
                     }
+
                     return
                 }
 
@@ -85,9 +91,11 @@ export function usePlanner({
                     order,
                     rules: { ...table, ...found },
                 })
+
                 dispatch({ state: settled.state, type: 'load' })
 
                 const left = settled.unassigned.length
+
                 setStatus(
                     left
                         ? `${left} apps are still unsorted — the store did not know them`
@@ -101,6 +109,7 @@ export function usePlanner({
     const saveMine = useCallback(() => {
         guard(async () => {
             const table = deriveRules(edited)
+
             await saveRules(table)
             setMine(table)
             setStatus(

@@ -16,8 +16,12 @@ export function useOpenFolder(layout: Layout) {
     )
 
     const openFolder = useMemo<FolderSlot | null>(() => {
-        if (!openFolderId) return null
+        if (!openFolderId) {
+            return null
+        }
+
         const found = layout.pages.flat().find(slot => slot.id === openFolderId)
+
         return found && isFolderSlot(found) ? found : null
     }, [layout, openFolderId])
 

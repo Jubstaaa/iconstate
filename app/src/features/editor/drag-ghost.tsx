@@ -21,9 +21,9 @@ export default function DragGhost({ limits, slot }: DragGhostProps) {
                     <SlotTile
                         dimmed={false}
                         limits={limits}
-                        onSelect={() => {}}
                         selected={false}
                         slot={slot}
+                        onSelect={() => {}}
                     />
                 </div>
             ) : null}

@@ -28,7 +28,10 @@ const pointedSlot = (layout: Layout, id: string | undefined) =>
         : undefined
 
 const chosenIds = (selection: Set<string>, id: string | undefined) => {
-    if (id && selection.has(id)) return [...selection]
+    if (id && selection.has(id)) {
+        return [...selection]
+    }
+
     return id ? [id] : [...selection]
 }
 
@@ -47,6 +50,7 @@ const slotItems = (
             shortcut: '⌘G',
         })
     }
+
     if (slot && isFolderSlot(slot)) {
         items.push(
             {
@@ -63,6 +67,7 @@ const slotItems = (
             }
         )
     }
+
     if (slot && !isFolderSlot(slot) && chosen.length === 1) {
         items.push({
             label: 'Put in a new folder',
@@ -71,6 +76,7 @@ const slotItems = (
             },
         })
     }
+
     return items.length ? [...items, SEPARATOR] : items
 }
 

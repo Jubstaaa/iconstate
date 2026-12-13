@@ -47,6 +47,7 @@ export default function DockRow({
                     }}>
                     {slots.map(slot => (
                         <SlotTile
+                            key={slot.id}
                             dimmed={
                                 selection.size > 0 && !selection.has(slot.id)
                             }
@@ -56,19 +57,18 @@ export default function DockRow({
                                     ? hint.side
                                     : undefined
                             }
-                            key={slot.id}
                             labelled={false}
                             limits={limits}
-                            onContextMenu={onContextMenu}
-                            onSelect={onSelect}
                             selected={selection.has(slot.id)}
                             slot={slot}
+                            onContextMenu={onContextMenu}
+                            onSelect={onSelect}
                         />
                     ))}
                     {Array.from({ length: blanks }, (_, offset) => (
                         <EmptyCell
-                            id={`dock:${slots.length + offset}`}
                             key={`dock-blank-${offset}`}
+                            id={`dock:${slots.length + offset}`}
                         />
                     ))}
                 </div>

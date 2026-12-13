@@ -30,6 +30,7 @@ describe('drop target ids', () => {
             kind: 'folder',
             name: 'Games',
         }
+
         expect(parseDropTarget(panelTarget(folder))).toEqual({
             id: 'folder:12',
             kind: 'infolder',

@@ -60,14 +60,14 @@ export default function EditorPage({
                 <HomePage
                     hint={hint}
                     limits={limits}
+                    page={index}
+                    selection={selection}
+                    slots={slots}
                     onContextMenu={(event, slotId) => {
                         onOpenMenu(event, slotId, index)
                     }}
                     onOpen={onOpenFolder}
                     onSelect={onSelect}
-                    page={index}
-                    selection={selection}
-                    slots={slots}
                 />
             </div>
             <div
@@ -77,13 +77,13 @@ export default function EditorPage({
                 <DockRow
                     hint={hint}
                     limits={limits}
+                    page={index}
+                    selection={selection}
+                    slots={dock}
                     onContextMenu={(event, slotId) => {
                         onOpenMenu(event, slotId, index)
                     }}
                     onSelect={onSelect}
-                    page={index}
-                    selection={selection}
-                    slots={dock}
                 />
             </div>
 
@@ -101,6 +101,7 @@ export default function EditorPage({
                         folder={openFolder}
                         hint={hint}
                         limits={limits}
+                        selection={selection}
                         onClose={onCloseFolder}
                         onContextMenu={(event, slotId) => {
                             onOpenMenu(event, slotId, index)
@@ -117,7 +118,6 @@ export default function EditorPage({
                             })
                         }}
                         onSelect={onSelect}
-                        selection={selection}
                     />
                 ) : null}
             </AnimatePresence>

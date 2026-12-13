@@ -76,18 +76,23 @@ export default function HomeEditor({
                     {...handlers}
                     sensors={sensors}>
                     <div
-                        className="flex h-full min-h-0 [scrollbar-width:thin] gap-5 overflow-x-auto px-1"
-                        ref={scroller}>
+                        ref={scroller}
+                        className="flex h-full min-h-0 [scrollbar-width:thin] gap-5 overflow-x-auto px-1">
                         {layout.pages.map((slots, index) => (
                             <EditorPage
+                                key={index}
                                 aspect={aspect}
                                 dispatch={dispatch}
                                 dock={layout.dock}
                                 hint={hint}
                                 index={index}
-                                key={index}
                                 limits={limits}
                                 offline={offline}
+                                openFolder={
+                                    openFolderPage === index ? openFolder : null
+                                }
+                                selection={selection}
+                                slots={slots}
                                 onCloseFolder={() => {
                                     setOpenFolderId(null)
                                 }}
@@ -95,11 +100,6 @@ export default function HomeEditor({
                                 onOpenFolder={setOpenFolderId}
                                 onOpenMenu={openMenu}
                                 onSelect={handleSelect}
-                                openFolder={
-                                    openFolderPage === index ? openFolder : null
-                                }
-                                selection={selection}
-                                slots={slots}
                             />
                         ))}
                     </div>

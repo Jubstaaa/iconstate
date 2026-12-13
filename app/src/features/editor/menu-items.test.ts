@@ -60,6 +60,7 @@ describe('the context menu', () => {
     it('offers to open or empty a folder', () => {
         expect(folder).toBeDefined()
         const first = labels(folder?.id)
+
         expect(first.slice(0, 3)).toEqual([
             'Open folder',
             'Empty onto this page',

@@ -28,9 +28,13 @@ const GENRE_ENTRIES: readonly (readonly [string, string])[] = [
 
 export const folderForGenres = (genres: string[]): null | string => {
     const listed = new Set(genres)
+
     for (const [genre, folder] of GENRE_ENTRIES) {
-        if (listed.has(genre)) return folder
+        if (listed.has(genre)) {
+            return folder
+        }
     }
+
     return null
 }
 
@@ -38,9 +42,14 @@ export const assignmentsFromGenres = (
     catalog: Record<string, string[]>
 ): Record<string, string> => {
     const out: Record<string, string> = {}
+
     for (const [key, genres] of Object.entries(catalog)) {
         const folder = folderForGenres(genres)
-        if (folder) out[key] = folder
+
+        if (folder) {
+            out[key] = folder
+        }
     }
+
     return out
 }

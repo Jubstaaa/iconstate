@@ -8,9 +8,14 @@ export function useErrorReportsNotice() {
     useEffect(() => {
         const unlisten = onErrorReportsChange(change => {
             const { failed, message } = describeErrorReportsChange(change)
-            if (failed) toast.error(message)
-            else toast(message)
+
+            if (failed) {
+                toast.error(message)
+            } else {
+                toast(message)
+            }
         })
+
         return () => {
             void unlisten.then(stop => {
                 stop()

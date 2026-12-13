@@ -6,7 +6,11 @@ export function useFolderPager() {
 
     const go = useCallback((next: number) => {
         const node = stripRef.current
-        if (!node?.clientWidth) return
+
+        if (!node?.clientWidth) {
+            return
+        }
+
         node.style.scrollSnapType = 'none'
         node.scrollTo({ behavior: 'smooth', left: next * node.clientWidth })
         window.setTimeout(() => {

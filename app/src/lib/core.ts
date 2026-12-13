@@ -16,7 +16,11 @@ const ERROR_REPORTS_EVENT = 'iconstate://error-reports'
 
 export const getErrorMessage = (error: unknown): string => {
     const failure = error as CoreFailure | undefined
-    if (failure?.message) return failure.message
+
+    if (failure?.message) {
+        return failure.message
+    }
+
     return error instanceof Error ? error.message : String(error)
 }
 
@@ -56,6 +60,7 @@ export const fetchIcons = async (
     serial?: string
 ): Promise<IconManifest> => {
     const manifest = await invoke<IconManifest>('fetch_icons', { keys, serial })
+
     return Object.fromEntries(
         Object.entries(manifest).map(([key, path]) => [
             key,

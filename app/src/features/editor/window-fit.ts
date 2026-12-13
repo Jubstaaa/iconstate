@@ -16,6 +16,10 @@ export const fitWindow = async (overflow: number) => {
     const width = Math.round(
         Math.max(360, Math.min(outer.width + overflow, room))
     )
-    if (width === Math.round(outer.width)) return
+
+    if (width === Math.round(outer.width)) {
+        return
+    }
+
     await window_.setSize(new LogicalSize(width, Math.round(outer.height)))
 }

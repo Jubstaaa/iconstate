@@ -68,6 +68,7 @@ describe('the grid the phone reports', () => {
         expect(limits.iconShare).toBeCloseTo(60 / 400)
         const row =
             2 * limits.edgeShare + 4 * limits.iconShare + 3 * limits.gapShare
+
         expect(row).toBeCloseTo(1)
     })
 

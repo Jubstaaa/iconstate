@@ -16,16 +16,18 @@ export default function DiffReview({
 }: DiffReviewProps) {
     return (
         <Dialog
+            open
             onOpenChange={open => {
-                if (!open && !busy) onCancel()
-            }}
-            open>
+                if (!open && !busy) {
+                    onCancel()
+                }
+            }}>
             <DialogContent
                 className="flex max-h-[calc(100%-4rem)] w-full flex-col gap-3 rounded-2xl bg-panel p-5 text-chalk ring-1 ring-hairline sm:max-w-2xl"
+                showCloseButton={false}
                 onInteractOutside={event => {
                     event.preventDefault()
-                }}
-                showCloseButton={false}>
+                }}>
                 <header className="flex items-baseline justify-between gap-4">
                     <DialogTitle className="text-sm font-semibold">
                         {change.empty
@@ -42,24 +44,24 @@ export default function DiffReview({
                     <ul className="grid max-h-72 grid-cols-1 gap-x-6 overflow-y-auto text-xs sm:grid-cols-2">
                         {change.addedFolders.map(name => (
                             <li
-                                className="flex justify-between gap-3 py-0.5 text-glow"
-                                key={`+${name}`}>
+                                key={`+${name}`}
+                                className="flex justify-between gap-3 py-0.5 text-glow">
                                 <span>new folder</span>
                                 <strong className="font-medium">{name}</strong>
                             </li>
                         ))}
                         {change.removedFolders.map(name => (
                             <li
-                                className="flex justify-between gap-3 py-0.5 text-alarm"
-                                key={`-${name}`}>
+                                key={`-${name}`}
+                                className="flex justify-between gap-3 py-0.5 text-alarm">
                                 <span>folder gone</span>
                                 <strong className="font-medium">{name}</strong>
                             </li>
                         ))}
                         {change.moves.map(move => (
                             <li
-                                className="flex justify-between gap-3 py-0.5"
-                                key={move.key}>
+                                key={move.key}
+                                className="flex justify-between gap-3 py-0.5">
                                 <strong className="truncate font-medium">
                                     {move.displayName}
                                 </strong>
@@ -78,16 +80,16 @@ export default function DiffReview({
                 <div className="flex justify-end gap-2">
                     <Button
                         disabled={busy}
-                        onClick={onCancel}
                         type="button"
-                        variant="outline">
+                        variant="outline"
+                        onClick={onCancel}>
                         Keep editing
                     </Button>
                     <Button
                         className="font-semibold"
                         disabled={busy || change.empty}
-                        onClick={onApply}
-                        type="button">
+                        type="button"
+                        onClick={onApply}>
                         Write to iPhone
                     </Button>
                 </div>

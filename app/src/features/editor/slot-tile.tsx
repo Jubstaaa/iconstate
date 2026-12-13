@@ -49,11 +49,11 @@ export default function SlotTile({
 
     return (
         <motion.div
-            layout="position"
             ref={node => {
                 setNodeRef(node)
                 setDropRef(node)
             }}
+            layout="position"
             transition={{
                 damping: 42,
                 mass: 0.6,
@@ -65,13 +65,17 @@ export default function SlotTile({
             className={`relative flex flex-col items-center transition-opacity no-drag outline-none ${
                 isDragging ? 'opacity-0' : dimmed ? 'opacity-35' : 'opacity-100'
             }`}
+            style={{ gap: screen.labelGap }}
             onClick={event => {
                 const additive = event.metaKey || event.shiftKey
-                if (!additive && isFolderSlot(slot) && onOpen) onOpen(slot.id)
-                else onSelect(slot.id, additive)
+
+                if (!additive && isFolderSlot(slot) && onOpen) {
+                    onOpen(slot.id)
+                } else {
+                    onSelect(slot.id, additive)
+                }
             }}
-            onContextMenu={event => onContextMenu?.(event, slot.id)}
-            style={{ gap: screen.labelGap }}>
+            onContextMenu={event => onContextMenu?.(event, slot.id)}>
             {hint === 'before' || hint === 'after' ? (
                 <span
                     className={`absolute inset-y-0 w-[3px] rounded-full bg-white ${
@@ -90,9 +94,9 @@ export default function SlotTile({
                     }}>
                     {slot.apps.slice(0, limits.folderPage).map(child => (
                         <AppGlyph
+                            key={child.id}
                             app={child.app}
                             className="aspect-square w-full self-start rounded-[24%]"
-                            key={child.id}
                         />
                     ))}
                 </div>

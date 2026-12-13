@@ -25,6 +25,7 @@ const FIXTURES = [
 describe('telling an edit from the layout the phone sent', () => {
     it.each(FIXTURES)('sees no edit in %s straight after loading it', name => {
         const baseline = load(name)
+
         expect(
             hasEdits(baseline, toIconState(toLayout(baseline), LIMITS))
         ).toBe(false)
@@ -33,6 +34,7 @@ describe('telling an edit from the layout the phone sent', () => {
     it('sees a reordered page as an edit', () => {
         const baseline = load('sorted-two-pages.json')
         const layout = toLayout(baseline)
+
         layout.pages[0] = [...(layout.pages[0] ?? [])].reverse()
 
         expect(hasEdits(baseline, toIconState(layout, LIMITS))).toBe(true)
@@ -78,6 +80,7 @@ describe('editing the layout', () => {
         })
 
         const folder = folderIn(state)
+
         expect(folder?.kind === 'folder' && folder.name).toBe('A')
         expect(folder?.kind === 'folder' && ids(folder.apps)).toEqual([
             'com.a',
@@ -105,6 +108,7 @@ describe('editing the layout', () => {
         })
 
         const folder = folderIn(state)
+
         expect(folder?.kind === 'folder' && ids(folder.apps)).toEqual([
             'com.a',
             'com.b',
@@ -223,6 +227,7 @@ describe('editing the layout', () => {
         const after = appsOf(toIconState(state.layout, LIMITS))
             .map(keyOf)
             .sort()
+
         expect(after).toEqual(before)
     })
 })
