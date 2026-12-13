@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.1](https://github.com/Jubstaaa/iconstate/compare/v0.3.0...v0.3.1) (2026-12-13)
+
+
+### Fixed
+
+* check a restore like an apply and read it back ([#113](https://github.com/Jubstaaa/iconstate/issues/113)) ([a46849b](https://github.com/Jubstaaa/iconstate/commit/a46849b068fdf97e6346c818a5cc28588920e194))
+* refuse a second write to the phone while one is running ([#115](https://github.com/Jubstaaa/iconstate/issues/115)) ([0f60072](https://github.com/Jubstaaa/iconstate/commit/0f60072c1b0db31179884b7669731020e531421b))
+* write the phone's own plist values back instead of a JSON copy ([#110](https://github.com/Jubstaaa/iconstate/issues/110)) ([9089578](https://github.com/Jubstaaa/iconstate/commit/9089578efb9aa912526dc7457f233958aeadd37f))
+
 ## [0.3.0](https://github.com/Jubstaaa/iconstate/compare/v0.2.0...v0.3.0) (2026-12-11)
 
 
