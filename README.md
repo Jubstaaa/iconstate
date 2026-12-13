@@ -133,7 +133,7 @@ official Sentry SDK and
 holds the error, where in the code it happened, and the app, macOS and webview
 versions. It never holds your name, your Mac's name or home folder path, the
 iPhone's layout or serial number, breadcrumbs or a memory dump; `app/src-tauri/src/reporting.rs`
-removes them before anything is sent. Builds without the `GLITCHTIP_DSN`
+removes them before anything is sent. Builds without the `SENTRY_DSN`
 variable, such as your own, have no address to send to.
 
 ## Development
@@ -160,7 +160,7 @@ CI also runs the checks on macOS, where clippy sees the macOS-only code, and a d
 
 ## Deployment
 
-Releases come from release-please: merging its release pull request sets the version in `app/package.json` (which `tauri.conf.json` reads), `Cargo.toml` and `Cargo.lock` (`release-please-config.json`), writes `app/CHANGELOG.md` from the conventional commits, and opens a draft GitHub release with its tag. The tag runs `release.yml`, which builds the app and `.dmg` with the signed updater manifest into that draft puts the install notes (`.github/release-notes.md`) above the changes and publishes the release once every step passed; installed copies then see the update. A failed build leaves the draft unpublished.
+Releases come from release-please, the `release` job of `ci.yml` that runs once `check` passed: merging its release pull request sets the version in `app/package.json` (which `tauri.conf.json` reads), `Cargo.toml` and `Cargo.lock` (`release-please-config.json`), writes `app/CHANGELOG.md` from the conventional commits, and opens a draft GitHub release with its tag. The tag runs `release.yml`, which builds the app and `.dmg` with the signed updater manifest into that draft puts the install notes (`.github/release-notes.md`) above the changes and publishes the release once every step passed; installed copies then see the update. A failed build leaves the draft unpublished.
 
 ## Sponsoring
 

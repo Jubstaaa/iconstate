@@ -8,7 +8,7 @@ use crate::paths;
 pub const MENU_ID: &str = "send-error-reports";
 pub const CHANGED_EVENT: &str = "iconstate://error-reports";
 
-const DSN: Option<&str> = option_env!("GLITCHTIP_DSN");
+const DSN: Option<&str> = option_env!("SENTRY_DSN");
 
 #[derive(Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
