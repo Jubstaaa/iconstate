@@ -7,6 +7,7 @@ reference/fixtures/installed-apps.json
 reference/wall_home.png
 .env
 .env.*
+!.env.example
 .mcp.json
 .claude/
 *.tsbuildinfo

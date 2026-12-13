@@ -7,25 +7,8 @@ on:
 permissions: {}
 
 jobs:
-  ci:
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
-    permissions:
-      checks: read
-    steps:
-      - uses: lewagon/wait-on-check-action@369769072fe522a3a8a85c03c96af1e5242a1994 # v1.9.1
-        with:
-          ref: ${{ github.sha }}
-          check-name: check
-          repo-token: ${{ github.token }}
-          allowed-conclusions: success
-          wait-for-duplicates: true
-          wait-interval: 20
-          checks-discovery-timeout: 3600
-
   release:
     name: release
-    needs: ci
     permissions:
       contents: write
     uses: Jubstaaa/deploy-actions/.github/workflows/tauri-release.yml@c2d64fc49b639925efbf86e91a8be51d53125382 # v8.2.0
@@ -35,7 +18,7 @@ jobs:
       args: --bundles app,dmg
       notes-file: .github/release-notes.md
       after-build: ./scripts/verify-bundle.sh
-      env: GLITCHTIP_DSN=${{ vars.GLITCHTIP_DSN }}
+      env: SENTRY_DSN=${{ vars.SENTRY_DSN }}
       timeout-minutes: 45
     secrets:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
