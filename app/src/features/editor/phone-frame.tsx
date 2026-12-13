@@ -20,14 +20,20 @@ export default function PhoneFrame({
 
     useLayoutEffect(() => {
         const node = host.current?.parentElement
-        if (!node) return
+
+        if (!node) {
+            return
+        }
 
         const measure = () => {
             setWidth(Math.round(node.getBoundingClientRect().height * aspect))
         }
+
         measure()
         const observer = new ResizeObserver(measure)
+
         observer.observe(node)
+
         return () => {
             observer.disconnect()
         }
@@ -35,17 +41,24 @@ export default function PhoneFrame({
 
     useLayoutEffect(() => {
         const node = screen.current
-        if (!node || !onMeasure) return
+
+        if (!node || !onMeasure) {
+            return
+        }
 
         const measure = () => {
             const rect = node.getBoundingClientRect()
-            if (rect.width)
+
+            if (rect.width) {
                 onMeasure({ height: rect.height, width: rect.width })
+            }
         }
 
         measure()
         const observer = new ResizeObserver(measure)
+
         observer.observe(node)
+
         return () => {
             observer.disconnect()
         }
@@ -53,8 +66,8 @@ export default function PhoneFrame({
 
     return (
         <div
-            className="flex h-full min-h-0 shrink-0 flex-col items-center gap-2"
             ref={host}
+            className="flex h-full min-h-0 shrink-0 flex-col items-center gap-2"
             style={{ width }}>
             <div className="relative min-h-0 w-full flex-1">
                 <span className={`${SIDE} top-[14%] -left-[2px] h-[3.5%]`} />
@@ -64,8 +77,8 @@ export default function PhoneFrame({
 
                 <div className="absolute inset-0 rounded-[54px] bg-[#0b0d11] p-[11px] shadow-[0_6px_16px_-8px_rgba(0,0,0,0.7),inset_0_0_2px_1px_rgba(255,255,255,0.22),0_0_0_1px_rgba(255,255,255,0.08)]">
                     <div
-                        className="relative size-full overflow-hidden rounded-[44px] bg-ink"
-                        ref={screen}>
+                        ref={screen}
+                        className="relative size-full overflow-hidden rounded-[44px] bg-ink">
                         <img
                             alt=""
                             className="absolute inset-0 size-full object-cover no-drag"

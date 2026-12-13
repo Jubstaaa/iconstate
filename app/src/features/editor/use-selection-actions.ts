@@ -21,18 +21,28 @@ export function useSelectionActions({
                         ? new Set()
                         : new Set([id])
                 )
+
                 return
             }
+
             const next = new Set(selection)
-            if (next.has(id)) next.delete(id)
-            else next.add(id)
+
+            if (next.has(id)) {
+                next.delete(id)
+            } else {
+                next.add(id)
+            }
+
             onSelectionChange(next)
         },
         [onSelectionChange, selection]
     )
 
     const handleGroup = useCallback(() => {
-        if (selection.size < 2) return
+        if (selection.size < 2) {
+            return
+        }
+
         dispatch({ ids: [...selection], name: 'New Folder', type: 'group' })
         onSelectionChange(new Set())
     }, [dispatch, onSelectionChange, selection])

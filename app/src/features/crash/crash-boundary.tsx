@@ -29,8 +29,8 @@ export default function CrashBoundary({ children }: CrashBoundaryProps) {
             fallbackRender={({ error, resetErrorBoundary }) => (
                 <CrashScreen
                     error={error}
-                    onRetry={resetErrorBoundary}
                     where={where}
+                    onRetry={resetErrorBoundary}
                 />
             )}
             onError={(error, info) => {
@@ -59,7 +59,7 @@ function CrashScreen({ error, onRetry, where }: CrashScreenProps) {
                 <pre className="text-[10px] whitespace-pre-wrap text-dim">
                     {where.split('\n').slice(0, 12).join('\n')}
                 </pre>
-                <Button onClick={onRetry} type="button" variant="outline">
+                <Button type="button" variant="outline" onClick={onRetry}>
                     Try again
                 </Button>
             </div>

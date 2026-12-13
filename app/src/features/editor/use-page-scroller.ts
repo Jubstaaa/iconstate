@@ -11,23 +11,38 @@ export function usePageScroller(pageCount: number) {
 
     useEffect(() => {
         const node = scroller.current
-        if (!node) return
+
+        if (!node) {
+            return
+        }
 
         const grew = pageCount > drawn.current
+
         drawn.current = pageCount
 
         const frame = node.firstElementChild?.getBoundingClientRect().width ?? 0
-        if (!frame) return
+
+        if (!frame) {
+            return
+        }
 
         const width = pageCount * frame + (pageCount - 1) * GAP + EDGES
         const overflow = Math.round(width - node.clientWidth)
 
         const settle = async () => {
-            if (grew && overflow > 2) await fitWindow(overflow)
-            if (!grew && overflow < -2) await fitWindow(overflow)
-            if (grew)
+            if (grew && overflow > 2) {
+                await fitWindow(overflow)
+            }
+
+            if (!grew && overflow < -2) {
+                await fitWindow(overflow)
+            }
+
+            if (grew) {
                 node.scrollTo({ behavior: 'smooth', left: node.scrollWidth })
+            }
         }
+
         void settle()
     }, [pageCount])
 

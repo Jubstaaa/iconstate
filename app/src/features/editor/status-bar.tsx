@@ -17,6 +17,7 @@ export default function StatusBar() {
         const timer = window.setInterval(() => {
             setTime(clock())
         }, 15_000)
+
         return () => {
             window.clearInterval(timer)
         }

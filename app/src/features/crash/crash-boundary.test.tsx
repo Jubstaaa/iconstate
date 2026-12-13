@@ -7,7 +7,10 @@ import CrashBoundary from './crash-boundary'
 let broken = true
 
 function Fragile() {
-    if (broken) throw new Error('boom')
+    if (broken) {
+        throw new Error('boom')
+    }
+
     return <p>all good</p>
 }
 

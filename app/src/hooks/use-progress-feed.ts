@@ -18,15 +18,28 @@ export function useProgressFeed(working: RefObject<boolean>) {
                 setDevice(String(event.name))
                 setSystem(`iOS ${String(event.ios)}`)
             }
+
             const message = describeProgress(event)
-            if (!message) return
+
+            if (!message) {
+                return
+            }
+
             setStatus(message)
-            if (!working.current) return
-            if (event.event === 'error') notifyFailed(message)
-            else if (event.event === 'written')
+
+            if (!working.current) {
+                return
+            }
+
+            if (event.event === 'error') {
+                notifyFailed(message)
+            } else if (event.event === 'written') {
                 notifyDone('Written to the iPhone')
-            else notifyProgress(message)
+            } else {
+                notifyProgress(message)
+            }
         })
+
         return () => {
             void unlisten.then(stop => {
                 stop()

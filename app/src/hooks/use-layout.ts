@@ -48,6 +48,7 @@ export function useLayout(guard: Guard, serial: string | undefined) {
             readIconState(target),
             fetchMetrics(target),
         ])
+
         setBaseline(layout)
         setMetrics(grid)
         dispatch({ state: layout, type: 'load' })
@@ -78,7 +79,9 @@ export function useLayout(guard: Guard, serial: string | undefined) {
     }, [baseline, edited])
 
     const discard = useCallback(() => {
-        if (baseline) dispatch({ state: baseline, type: 'load' })
+        if (baseline) {
+            dispatch({ state: baseline, type: 'load' })
+        }
     }, [baseline])
 
     const closeReview = useCallback(() => {
@@ -86,7 +89,9 @@ export function useLayout(guard: Guard, serial: string | undefined) {
     }, [])
 
     useEffect(() => {
-        if (serial && !baseline) guard(() => read(serial))
+        if (serial && !baseline) {
+            guard(() => read(serial))
+        }
     }, [baseline, guard, read, serial])
 
     return {

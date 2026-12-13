@@ -56,20 +56,23 @@ export default function FolderSheet({
             className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/40 backdrop-blur-2xl"
             exit={{ opacity: 0 }}
             initial={{ opacity: 0 }}
+            transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
             onClick={event => {
-                if (event.target === event.currentTarget) onClose()
+                if (event.target === event.currentTarget) {
+                    onClose()
+                }
             }}
             onContextMenu={event => {
                 onContextMenu(event)
-            }}
-            transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}>
+            }}>
             <FolderNameInput
                 name={name}
                 onChange={setName}
                 onClose={onClose}
                 onCommit={() => {
-                    if (name.trim() && name !== folder.name)
+                    if (name.trim() && name !== folder.name) {
                         onRename(name.trim())
+                    }
                 }}
             />
 
@@ -86,26 +89,27 @@ export default function FolderSheet({
                     type: 'spring',
                 }}>
                 <div
-                    className="flex aspect-square snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overscroll-x-contain rounded-[13%] bg-white/[0.13] ring-1 ring-white/15 backdrop-blur-2xl [&::-webkit-scrollbar]:hidden"
-                    onScroll={event => {
-                        const node = event.currentTarget
-                        setPage(Math.round(node.scrollLeft / node.clientWidth))
-                    }}
                     ref={node => {
                         stripRef.current = node
                         setPanelRef(node)
+                    }}
+                    className="flex aspect-square snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overscroll-x-contain rounded-[13%] bg-white/[0.13] ring-1 ring-white/15 backdrop-blur-2xl [&::-webkit-scrollbar]:hidden"
+                    onScroll={event => {
+                        const node = event.currentTarget
+
+                        setPage(Math.round(node.scrollLeft / node.clientWidth))
                     }}>
                     {pages.map((apps, index) => (
                         <FolderPage
+                            key={index}
                             apps={apps}
                             folderId={folder.id}
                             hint={hint}
                             index={index}
-                            key={index}
                             limits={limits}
+                            selection={selection}
                             onContextMenu={onContextMenu}
                             onSelect={onSelect}
-                            selection={selection}
                         />
                     ))}
                 </div>
@@ -117,8 +121,8 @@ export default function FolderSheet({
 
             <Button
                 className="shrink-0 rounded-full border-0 bg-white/15 px-4 text-[12px] text-white/90 hover:bg-white/25"
-                onClick={onDissolve}
-                type="button">
+                type="button"
+                onClick={onDissolve}>
                 Empty onto the page
             </Button>
         </motion.div>
@@ -134,15 +138,20 @@ function FolderNameInput({
     return (
         <input
             className="w-3/4 shrink-0 rounded-lg bg-transparent text-center text-[17px] font-semibold text-white outline-none focus:bg-white/10"
+            value={name}
             onBlur={onCommit}
             onChange={event => {
                 onChange(event.target.value)
             }}
             onKeyDown={event => {
-                if (event.key === 'Enter') event.currentTarget.blur()
-                if (event.key === 'Escape') onClose()
+                if (event.key === 'Enter') {
+                    event.currentTarget.blur()
+                }
+
+                if (event.key === 'Escape') {
+                    onClose()
+                }
             }}
-            value={name}
         />
     )
 }

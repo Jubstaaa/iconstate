@@ -30,7 +30,9 @@ export interface Metrics {
 }
 
 export const limitsFrom = (metrics: Metrics | null): Limits => {
-    if (!metrics) return DEFAULT_LIMITS
+    if (!metrics) {
+        return DEFAULT_LIMITS
+    }
 
     const pick = (value: number | undefined, fallback: number) =>
         typeof value === 'number' && value > 0 ? Math.round(value) : fallback
@@ -72,5 +74,6 @@ export const limitsFrom = (metrics: Metrics | null): Limits => {
 export const deviceAspect = (metrics: Metrics | null): number => {
     const width = metrics?.homeScreenWidth ?? 440
     const height = metrics?.homeScreenHeight ?? 956
+
     return width / height
 }

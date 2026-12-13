@@ -42,6 +42,7 @@ describe('diffing', () => {
 
     it.each(FIXTURES)('reports no change between %s and itself', name => {
         const state = load(name)
+
         expect(diffStates(state, state).empty).toBe(true)
     })
 
@@ -64,6 +65,7 @@ describe('diffing', () => {
         const after: IconState = [[], [folder('B', [x])]]
 
         const change = diffStates(before, after)
+
         expect(change.moves).toEqual([
             { after: 'B', before: 'A', displayName: 'X', key: 'com.x' },
         ])
@@ -74,9 +76,11 @@ describe('diffing', () => {
     it('reports an app that left the device as removed', () => {
         const before = load('sorted-two-pages.json')
         const after = load('sorted-two-pages.json')
+
         after[1]?.pop()
 
         const change = diffStates(before, after)
+
         expect(change.removedApps.length).toBeGreaterThan(0)
         expect(change.addedApps).toEqual([])
     })
@@ -84,9 +88,11 @@ describe('diffing', () => {
     it('counts every move and every arrival as touched', () => {
         const before = load('sorted-two-pages.json')
         const after = load('sorted-two-pages.json')
+
         after[1]?.pop()
 
         const change = diffStates(before, after)
+
         expect(change.touched).toBe(
             change.moves.length + change.removedApps.length
         )

@@ -37,11 +37,11 @@ export default function AppGlyph({
             alt=""
             className={`object-cover no-drag ${className}`}
             draggable={false}
+            src={src}
+            style={style}
             onError={() => {
                 setBroken(true)
             }}
-            src={src}
-            style={style}
         />
     )
 }

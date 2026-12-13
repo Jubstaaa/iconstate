@@ -9,11 +9,13 @@ const layout = toLayout(load('sorted-two-pages.json'))
 describe('which zone an id lives in', () => {
     it('finds the dock', () => {
         const id = layout.dock[0]?.id ?? ''
+
         expect(zoneFor(layout, id)).toEqual({ kind: 'dock' })
     })
 
     it('finds the page a loose slot sits on', () => {
         const id = layout.pages[0]?.[0]?.id ?? ''
+
         expect(zoneFor(layout, id)).toEqual({ kind: 'page', page: 0 })
     })
 
@@ -38,6 +40,7 @@ describe('finding the slot an id belongs to', () => {
     it('finds a loose slot and a dock slot', () => {
         const loose = layout.pages[0]?.[0]
         const docked = layout.dock[0]
+
         expect(findSlot(layout, loose?.id ?? '')).toBe(loose)
         expect(findSlot(layout, docked?.id ?? '')).toBe(docked)
     })
@@ -47,6 +50,7 @@ describe('finding the slot an id belongs to', () => {
             .flat()
             .find(slot => slot.kind === 'folder' && slot.apps.length > 0)
         const inner = holder?.kind === 'folder' ? holder.apps[0] : undefined
+
         expect(findSlot(layout, inner?.id ?? '')).toBe(inner)
     })
 

@@ -34,22 +34,22 @@ export default function FolderPage({
             }}>
             {apps.map(child => (
                 <SlotTile
+                    key={child.id}
                     dimmed={selection.size > 0 && !selection.has(child.id)}
                     hint={hint?.id === child.id ? hint.side : undefined}
-                    key={child.id}
                     limits={limits}
-                    onContextMenu={onContextMenu}
-                    onSelect={onSelect}
                     selected={selection.has(child.id)}
                     slot={child}
+                    onContextMenu={onContextMenu}
+                    onSelect={onSelect}
                 />
             ))}
             {Array.from(
                 { length: Math.max(0, limits.folderPage - apps.length) },
                 (_, offset) => (
                     <EmptyCell
-                        id={`infolder:${folderId}:${index * limits.folderPage + apps.length + offset}`}
                         key={`folder-blank-${offset}`}
+                        id={`infolder:${folderId}:${index * limits.folderPage + apps.length + offset}`}
                     />
                 )
             )}

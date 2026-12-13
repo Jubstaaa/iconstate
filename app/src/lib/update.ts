@@ -8,7 +8,10 @@ export interface PendingUpdate {
 
 export const checkForUpdate = async (): Promise<null | PendingUpdate> => {
     const found = await check()
-    if (!found) return null
+
+    if (!found) {
+        return null
+    }
 
     return {
         install: async onProgress => {
@@ -16,11 +19,16 @@ export const checkForUpdate = async (): Promise<null | PendingUpdate> => {
             let done = 0
 
             await found.downloadAndInstall(event => {
-                if (event.event === 'Started')
+                if (event.event === 'Started') {
                     total = event.data.contentLength ?? 0
+                }
+
                 if (event.event === 'Progress') {
                     done += event.data.chunkLength
-                    if (total) onProgress(Math.min(done / total, 1))
+
+                    if (total) {
+                        onProgress(Math.min(done / total, 1))
+                    }
                 }
             })
 

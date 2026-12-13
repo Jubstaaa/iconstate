@@ -25,7 +25,10 @@ export const foldersOf = (state: IconState): FolderIcon[] =>
 
 export const chunk = <T>(items: T[], size: number): T[][] => {
     const out: T[][] = []
-    for (let start = 0; start < items.length; start += size)
+
+    for (let start = 0; start < items.length; start += size) {
         out.push(items.slice(start, start + size))
+    }
+
     return out.length ? out : [[]]
 }

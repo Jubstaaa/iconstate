@@ -10,10 +10,12 @@ const locations = (state: IconState): Map<string, string> => {
 
     state.forEach((page, index) => {
         const label = index === 0 ? DOCK_LOCATION : `Page ${index}`
+
         for (const item of page) {
             if (isFolder(item)) {
-                for (const app of item.iconLists.flat())
+                for (const app of item.iconLists.flat()) {
                     found.set(keyOf(app), item.displayName)
+                }
             } else {
                 found.set(keyOf(item), label)
             }
@@ -53,10 +55,15 @@ export const diffStates = (
         .sort(byName)
 
     const moves: Move[] = []
+
     for (const [key, app] of fresh) {
-        if (!old.has(key)) continue
+        if (!old.has(key)) {
+            continue
+        }
+
         const before_ = wasAt.get(key) ?? ''
         const after_ = isAt.get(key) ?? ''
+
         if (before_ !== after_) {
             moves.push({
                 after: after_,
@@ -66,6 +73,7 @@ export const diffStates = (
             })
         }
     }
+
     moves.sort(
         (left, right) =>
             left.after.localeCompare(right.after) || byName(left, right)
