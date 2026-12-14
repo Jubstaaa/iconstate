@@ -11,8 +11,9 @@ jobs:
     name: release
     permissions:
       contents: write
-    uses: Jubstaaa/deploy-actions/.github/workflows/tauri-release.yml@c2d64fc49b639925efbf86e91a8be51d53125382 # v8.2.0
+    uses: Jubstaaa/deploy-actions/.github/workflows/tauri-release.yml@aa0ab520c9ea1c228921a6b1c41ef158a1f8f044 # v8.6.0
     with:
+      environment: release
       app-name: IconState
       runs-on: macos-26
       args: --bundles app,dmg
