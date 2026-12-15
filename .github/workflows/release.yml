@@ -11,7 +11,7 @@ jobs:
     name: release
     permissions:
       contents: write
-    uses: Jubstaaa/deploy-actions/.github/workflows/tauri-release.yml@aa0ab520c9ea1c228921a6b1c41ef158a1f8f044 # v8.6.0
+    uses: Jubstaaa/deploy-actions/.github/workflows/tauri-release.yml@a45ec983421971cba000a62cf962ff59fa11caf2 # v8.6.1
     with:
       environment: release
       app-name: IconState
