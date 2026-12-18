@@ -149,7 +149,12 @@ async fn apply(serial: Option<&str>, file: &str) -> Outcome {
 
     let applied = write::apply(serial, &current, &layout, quiet).await?;
     Ok((
-        json!({ "applied": true, "device": about, "backup": applied.backup }),
+        json!({
+            "applied": true,
+            "adjusted": applied.adjusted,
+            "device": about,
+            "backup": applied.backup,
+        }),
         0,
     ))
 }
@@ -159,6 +164,7 @@ async fn restore(serial: Option<&str>, file: Option<PathBuf>) -> Outcome {
     Ok((
         json!({
             "restored": restored.from,
+            "adjusted": restored.adjusted,
             "apps": plan::keys(&restored.settled).len(),
             "replaced_layout_saved_to": restored.replaced,
         }),

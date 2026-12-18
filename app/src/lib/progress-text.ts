@@ -3,6 +3,11 @@ import type { ProgressEvent } from './core.types'
 type Field = (name: string) => string
 
 const NARRATION = new Map<string, (field: Field) => string>([
+    [
+        'adjusted',
+        () =>
+            'The iPhone kept all requested apps but returned a different layout',
+    ],
     ['backed-up', () => 'Backed up your current layout'],
     ['connected', field => `Connected to ${field('name')}`],
     ['connecting', () => 'Looking for your iPhone'],

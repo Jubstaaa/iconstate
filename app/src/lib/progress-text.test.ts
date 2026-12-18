@@ -15,6 +15,15 @@ describe('narrating what the core reports', () => {
         )
     })
 
+    it('distinguishes a different layout from an exact write', () => {
+        expect(describeProgress({ event: 'adjusted' })).toBe(
+            'The iPhone kept all requested apps but returned a different layout'
+        )
+        expect(describeProgress({ event: 'written' })).toBe(
+            'Written to your iPhone'
+        )
+    })
+
     it('passes an error message through', () => {
         expect(describeProgress({ event: 'error', message: 'no phone' })).toBe(
             'no phone'
