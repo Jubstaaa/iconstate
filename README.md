@@ -85,6 +85,12 @@ iconstate restore                      # put the layout before the last write ba
 more than one is plugged in. Exit status is 0 when it worked, 1 when something
 failed and 2 when a plan was refused.
 
+If you requested a change and the phone still reports the previous layout,
+`apply` and `restore` exit with status 1. Read the phone again before retrying.
+On success, `adjusted: false` means the arrangement matches the plan.
+`adjusted: true` means all requested apps are present but the layout differs,
+for example because iOS added icons. Use `snapshot` to see the result.
+
 `apply` will not write a plan that drops an app, places one twice, names one
 that is not installed or overflows the grid the phone reports. SpringBoard
 answers a write with nothing, so after writing it reads the layout back; if an

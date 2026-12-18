@@ -88,9 +88,42 @@ pub fn keys(state: &Value) -> Vec<String> {
         .collect()
 }
 
-pub fn keeps_every_app(written: &Value, settled: &Value) -> bool {
+fn keeps_every_app(written: &Value, settled: &Value) -> bool {
     let settled: BTreeSet<String> = keys(settled).into_iter().collect();
     keys(written).iter().all(|key| settled.contains(key))
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Readback {
+    Exact,
+    Unchanged,
+    Adjusted,
+    MissingApps,
+}
+
+fn same_layout(left: &Value, right: &Value) -> bool {
+    if let (Value::Array(a), Value::Array(b)) = (left, right) {
+        return a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same_layout(a, b));
+    }
+    match (left.get("iconLists"), right.get("iconLists")) {
+        (Some(a), Some(b)) => {
+            left.get("displayName") == right.get("displayName") && same_layout(a, b)
+        }
+        (None, None) if key_of(left).is_some() => key_of(left) == key_of(right),
+        _ => left == right,
+    }
+}
+
+pub fn readback(before: &Value, planned: &Value, settled: &Value) -> Readback {
+    if !keeps_every_app(planned, settled) {
+        Readback::MissingApps
+    } else if same_layout(planned, settled) {
+        Readback::Exact
+    } else if same_layout(before, settled) {
+        Readback::Unchanged
+    } else {
+        Readback::Adjusted
+    }
 }
 
 pub fn check(plan: &Value, inventory: &Value, limits: &Limits) -> Report {
@@ -248,7 +281,7 @@ fn check_folders(report: &mut Report, plan: &Value, limits: &Limits) {
 mod tests {
     use serde_json::{json, Value};
 
-    use super::{check, ensure_valid, keeps_every_app, keys, restorable, Limits};
+    use super::{check, ensure_valid, keys, readback, restorable, Limits, Readback};
 
     fn fixture() -> Value {
         fixture_named("sorted-one-page-a.json")
@@ -333,13 +366,48 @@ mod tests {
     }
 
     #[test]
-    fn the_read_back_only_minds_lost_apps() {
+    fn only_lost_apps_need_a_rollback() {
         let written = json!([[app("a")], [app("b"), app("c")]]);
         let reordered = json!([[app("a")], [app("c")], [app("b")]]);
         let library_apps_returned = json!([[app("a")], [app("b"), app("c")], [app("d")]]);
-        assert!(keeps_every_app(&written, &reordered));
-        assert!(keeps_every_app(&written, &library_apps_returned));
-        assert!(!keeps_every_app(&written, &json!([[app("a")], [app("b")]])));
+        let before = json!([[app("b")], [app("a"), app("c")]]);
+        assert_eq!(readback(&before, &written, &reordered), Readback::Adjusted);
+        assert_eq!(
+            readback(&before, &written, &library_apps_returned),
+            Readback::Adjusted
+        );
+        let missing = json!([[app("a")], [app("b")]]);
+        assert_eq!(readback(&before, &written, &missing), Readback::MissingApps);
+    }
+
+    #[test]
+    fn the_old_layout_is_only_a_success_if_it_was_requested() {
+        let before = json!([[app("a")], [app("b"), app("c")]]);
+        let mut settled = before.clone();
+        settled[1][0]["iconModDate"] = json!("later");
+        assert_eq!(readback(&before, &before, &settled), Readback::Exact);
+        for plan in [
+            json!([[], [app("a"), app("b"), app("c")]]),
+            json!([[app("a")], [app("c"), app("b")]]),
+            json!([[app("a")], [app("b")], [app("c")]]),
+            json!([[app("a")], [{ "displayName": "Work", "iconLists": [[app("b"), app("c")]] }]]),
+        ] {
+            assert_eq!(readback(&before, &plan, &settled), Readback::Unchanged);
+            assert_eq!(readback(&before, &plan, &plan), Readback::Exact);
+        }
+    }
+
+    #[test]
+    fn folder_names_and_inner_pages_count_as_changes() {
+        let folder =
+            |name: &str, pages: Value| json!([[], [{ "displayName": name, "iconLists": pages }]]);
+        let before = folder("Work", json!([[app("a"), app("b")]]));
+        let renamed = folder("Tools", json!([[app("a"), app("b")]]));
+        let split = folder("Work", json!([[app("a")], [app("b")]]));
+        let reversed = folder("Work", json!([[app("b"), app("a")]]));
+        assert_eq!(readback(&before, &renamed, &before), Readback::Unchanged);
+        assert_eq!(readback(&before, &split, &before), Readback::Unchanged);
+        assert_eq!(readback(&before, &reversed, &before), Readback::Unchanged);
     }
 
     #[test]

@@ -4,7 +4,12 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useEffect, useState } from 'react'
 
 import { onProgress } from '../lib/core'
-import { notifyDone, notifyFailed, notifyProgress } from '../lib/notify'
+import {
+    notifyAdjusted,
+    notifyDone,
+    notifyFailed,
+    notifyProgress,
+} from '../lib/notify'
 import { describeProgress } from '../lib/progress-text'
 
 export function useProgressFeed(working: RefObject<boolean>) {
@@ -35,6 +40,8 @@ export function useProgressFeed(working: RefObject<boolean>) {
                 notifyFailed(message)
             } else if (event.event === 'written') {
                 notifyDone('Written to the iPhone')
+            } else if (event.event === 'adjusted') {
+                notifyAdjusted(message)
             } else {
                 notifyProgress(message)
             }
