@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.2](https://github.com/Jubstaaa/iconstate/compare/v0.3.1...v0.3.2) (2026-12-18)
+
+
+### Fixed
+
+* **device:** send setIconState in binary and wait for a reply ([#138](https://github.com/Jubstaaa/iconstate/issues/138)) ([5ea6204](https://github.com/Jubstaaa/iconstate/commit/5ea6204bc070e87f217740a7d768c57057c2a33c))
+* **write:** detect unchanged layouts after apply and restore ([#139](https://github.com/Jubstaaa/iconstate/issues/139)) ([5badde6](https://github.com/Jubstaaa/iconstate/commit/5badde621900de385fab2ccd9f6a2387575877ce))
+
 ## [0.3.1](https://github.com/Jubstaaa/iconstate/compare/v0.3.0...v0.3.1) (2026-12-13)
 
 
