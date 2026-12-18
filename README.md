@@ -86,9 +86,10 @@ more than one is plugged in. Exit status is 0 when it worked, 1 when something
 failed and 2 when a plan was refused.
 
 `apply` will not write a plan that drops an app, places one twice, names one
-that is not installed or overflows the grid the phone reports. SpringBoard
-answers a write with nothing, so after writing it reads the layout back; if an
-app went missing on the way, the backup goes straight back on.
+that is not installed or overflows the grid the phone reports. IconState sends
+the layout as a binary plist and waits up to two seconds for SpringBoard's
+optional reply. It then reads the layout back on a fresh connection. If an app
+went missing on the way, the backup goes straight back on.
 
 Without the install script, link it yourself: `ln -s /Applications/IconState.app/Contents/MacOS/iconstate /usr/local/bin/iconstate`.
 
