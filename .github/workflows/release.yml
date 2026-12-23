@@ -12,7 +12,7 @@ jobs:
     permissions:
       contents: write
       id-token: write
-    uses: Jubstaaa/deploy-actions/.github/workflows/tauri-release.yml@3324ca42fb1b84713fb9912cfab7cd0a1e5db013 # v8.10.0
+    uses: Jubstaaa/deploy-actions/.github/workflows/tauri-release.yml@96e3adcc233c1e3e32a3dbefd11603b5eeecb255 # v8.10.1
     with:
       environment: release
       app-name: IconState
