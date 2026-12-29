@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.3](https://github.com/Jubstaaa/iconstate/compare/v0.3.2...v0.3.3) (2026-12-29)
+
+
+### Fixed
+
+* **deps:** update non-major dependencies ([#146](https://github.com/Jubstaaa/iconstate/issues/146)) ([3770da9](https://github.com/Jubstaaa/iconstate/commit/3770da97ae6a69781559d4fb5485b4afd6602150))
+
 ## [0.3.2](https://github.com/Jubstaaa/iconstate/compare/v0.3.1...v0.3.2) (2026-12-18)
 
 
