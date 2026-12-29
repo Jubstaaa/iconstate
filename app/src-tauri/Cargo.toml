@@ -1,6 +1,6 @@
 [package]
 name = "iconstate"
-version = "0.3.2"
+version = "0.3.3"
 description = "iPhone home screen editor"
 authors = ["İlker Balcılar"]
 license = "MIT"
